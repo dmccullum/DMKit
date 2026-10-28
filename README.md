@@ -1,0 +1,183 @@
+# DMKit
+
+DMKit is the Swift package shared by the seven Mac apps (Accent, Ditto, Granular, Pluck, Squish, Tally and Undertone). It holds the About window, the Help menu, Undo titles, the status capsule, the inspector controls, the floating control bar, the drop outline, file panels as sheets, Dock progress, Open Recent and the shared tokens. Each component is lifted from the app that already did it best, so adopting one replaces that app's own copy.
+
+The written rules the components implement are in [FAMILY.md](FAMILY.md). Agents adopting DMKit in an app follow [AGENTS.md](AGENTS.md). The web counterpart is the DM Design Language folder; DMKit doesn't share code with it.
+
+## Requirements
+
+- macOS 26.0 or later, Xcode 27 (Swift tools 6.2).
+- Swift 6 language mode. The library is built with `.defaultIsolation(MainActor.self)`, so its views, commands and stores are main-actor types. Pure value types (`AppInfo`, `SliderValueFormat`, `DockProgressThrottle`, `RecentItem`, `DMRadius`, `DMLayout`) are `nonisolated`.
+- No dependencies.
+
+## Adding DMKit to an app
+
+DMKit lives next to the app repositories, in `~/Documents/GitHub/DMKit`, and is referenced by relative path. It has no remote.
+
+**SwiftPM apps** (Accent, Granular, Tally, Undertone). In `Package.swift`:
+
+```swift
+dependencies: [
+    .package(path: "../DMKit")
+],
+targets: [
+    .executableTarget(name: "Granular", dependencies: [
+        .product(name: "DMKit", package: "DMKit")
+    ])
+]
+```
+
+**Xcode projects** (Ditto, Pluck, Squish). File › Add Package Dependencies…, click Add Local…, choose the `DMKit` folder, then add the `DMKit` library to the app target. Xcode stores the reference as a relative path, so keep DMKit beside the app's folder.
+
+Then `import DMKit` in the files that use it.
+
+## Components
+
+### AboutScene
+
+A `Window` scene for App › About: hidden title bar, dragged by its background, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. It installs `AboutCommands`, which replaces App › About. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+
+```swift
+AboutScene(links: AboutLinks(
+    website: URL(string: "https://example.com/pluck"),
+    sourceCode: URL(string: "https://example.com/pluck/source"),
+    acknowledgements: Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt")
+)) {
+    FilmToPhotoCapsule()
+}
+```
+
+### FamilyHelpCommands
+
+Replaces the Help menu with “<App> Help” ⌘?, then “Keyboard Shortcuts”, “Release Notes” and “Report an Issue…”, then “Acknowledgements”. Each item after the first appears only when you give it a target. Keyboard Shortcuts takes a URL or an action (to open an in-app window). URLs open with `NSWorkspace`, so a bundled text file opens in the user's text viewer.
+
+```swift
+.commands {
+    FamilyHelpCommands(
+        help: URL(string: "https://example.com/granular/help")!,
+        keyboardShortcuts: .url(URL(string: "https://example.com/granular/help#shortcuts")!),
+        reportIssue: URL(string: "https://example.com/granular/issues/new"),
+        acknowledgements: Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt")
+    )
+}
+```
+
+### UndoCommands
+
+Replaces Edit › Undo and Redo with items titled from the key window's undo manager (“Undo Change Drive Color”), disabled when there's nothing to undo or redo. Name each step with `undoManager.setActionName(_:)`.
+
+```swift
+.commands { UndoCommands() }
+```
+
+### StatusCapsule
+
+`.statusCapsule($status)` shows a `StatusMessage` in a glass capsule over the view, at the bottom by default. A plain message stays at least 4 seconds, longer for long text, and its countdown stops while the pointer is over it. A message with a button stays until the next status replaces it or the button is used. `StatusMessage.progress(_:cancel:)` shows a spinner with the text until you clear or replace it. Each new status is posted to VoiceOver as an announcement. The capsule slides in, or fades under Reduce Motion, and is an opaque capsule under Reduce Transparency. The button inside is a plain borderless button, not glass.
+
+Errors are never statuses. Show an alert titled with what failed (“Couldn’t Export Image”), with the reason in its message. Long-running work that needs a Cancel button and live progress belongs in a persistent activity area, as in Accent's toolbar (`ShellActivityView.swift`).
+
+```swift
+@State private var status: StatusMessage?
+
+canvas
+    .statusCapsule($status)
+
+status = .progress("Rendering full-size image")
+status = StatusMessage("Exported “Dusk.png”", action: .init("Show in Finder") { reveal(url) })
+```
+
+### Inspector controls
+
+`InspectorCard` groups controls under a semibold title with a trailing slot for a `CardResetButton` or a switch, on a 4.5% fill with a hairline that rises under Increase Contrast. `InspectorSlider` puts the title and value on one line over a full-width slider. It calls `preview` while dragging and `commit` once on release, so the app registers one undo step per gesture. Double-click the title or the slider to restore the default, which a tick marks under the track. Click the value to type one: Return commits, Esc cancels, anything that isn't a number beeps, and the result is clamped to the range. With the slider focused, ← and → nudge one step and ⇧ ten; a run of nudges commits once. VoiceOver can adjust it and has a Reset to Default action. `SliderValueFormat` sets the scale, sign, unit, decimals and step. `FilledSegments` is an `NSSegmentedControl` whose segments split the full width, and `StackedControl` puts a title over a control. Use `DMLayout.inspectorPadding` and `DMLayout.inspectorSpacing` around the cards.
+
+```swift
+InspectorCard("Exposure") {
+    CardResetButton("Reset Exposure") { model.resetExposure() }
+} content: {
+    InspectorSlider("Exposure", value: draft.exposure, in: -2...2, default: 0,
+                    format: SliderValueFormat(fractionDigits: 1, isSigned: true, unit: .stops, step: 0.1),
+                    preview: { draft.exposure = $0 },
+                    commit: { model.commit(draft, as: "Change Exposure") })
+    FilledSegments("Look", selection: $look, segments: [
+        .init(value: .natural, title: "Natural"), .init(value: .film, title: "Film")
+    ])
+}
+```
+
+### FloatingBar
+
+A glass capsule for controls over content: a transport, a zoom bar, a color tray. Regular control size, fixed inner padding, no shadow or stroke, and never `.interactive()`, so a slider inside doesn't make the bar flex. Buttons inside use `.buttonStyle(.floatingBar)` (no glass; a fill on hover and press). Standalone glass buttons that sit beside the bar go in `accessory` with `.buttonStyle(.glass)`; the bar and its accessories share one `GlassEffectContainer`. Under Reduce Transparency the bar is an opaque capsule with a hairline. `.floatingGlass(in:tint:)` applies the same glass and fallback to any other floating control.
+
+```swift
+FloatingBar {
+    Button("Zoom Out", systemImage: "minus.magnifyingglass", action: zoomOut).buttonStyle(.floatingBar)
+    Slider(value: $zoom, in: 0.25...4) { Text("Zoom") }.labelsHidden()
+    Button("Zoom In", systemImage: "plus.magnifyingglass", action: zoomIn).buttonStyle(.floatingBar)
+} accessory: {
+    Button("Zoom to Fit", systemImage: "arrow.up.left.and.arrow.down.right", action: fit)
+        .labelStyle(.iconOnly)
+        .buttonStyle(.glass)
+}
+```
+
+### DropTarget
+
+`.dropTarget(for:action:)` accepts dropped items and draws the family drop outline while they're over the view: a 2.5-point dashed accent line (9 on, 6 off) over a 6% accent fill, inset 12 points. With no `cornerRadius` the outline is a `ConcentricRectangle`, so it follows the window's or card's corners; with one, it uses that radius minus the inset. `.dropTargetOutline(_:)` draws the outline for views that keep their own `dropDestination`. Empty states that take a drop say “Drop <things> to <verb>” and have one `.borderedProminent` button titled exactly like the File menu item.
+
+```swift
+emptyState
+    .dropTarget(for: URL.self) { urls, _ in model.open(urls) }
+```
+
+### File panels as sheets
+
+`NSSavePanel.present(in:)` (and so `NSOpenPanel`) shows the panel as a sheet on the window, on top of any sheet already showing, and runs it app-modally only when there's no window. `.providesHostingWindow()` at the root of a window's content puts that window in the environment as `\.hostingWindow`; `WindowReader` reports it to a closure instead.
+
+```swift
+@Environment(\.hostingWindow) private var window
+
+let panel = NSSavePanel()
+panel.allowedContentTypes = [.png]
+guard await panel.present(in: window) == .OK, let url = panel.url else { return }
+```
+
+### DockProgress and DockBadge
+
+`DockProgress.shared.show(_:)` draws an accent-colored bar along the foot of the Dock icon; `hide()` restores the plain icon. It redraws at most twice a second and only when the value changes by a hundredth, but a skipped value is drawn when the half second ends and 100% is drawn at once, so the bar never stops short. `DockBadge.shared.showWhileInactive(count:)` badges the icon only while the app is in the background and clears it when the app becomes active.
+
+```swift
+DockProgress.shared.show(Double(done) / Double(total))
+DockProgress.shared.hide()
+DockBadge.shared.showWhileInactive(count: finished)
+```
+
+### RecentItems and OpenRecentMenu
+
+`RecentItems` keeps up to 10 recent files (configurable) in user defaults, each with a security-scoped bookmark, newest first. `note(_:)` and `clear()` are mirrored to `NSDocumentController`, which supplies the Dock menu's recent items. Files that no longer exist drop out when the app becomes active, and moved files are followed and re-bookmarked. `OpenRecentMenu` lists them under File › Open Recent with Clear Menu, without icons. Files that share a name get their folder after an em dash (“Clip.mov — Day 2”), with more of the path when the folders match too. Choosing a file that has since gone removes it and beeps. Sandboxed apps call `startAccessingSecurityScopedResource()` on the URL they're handed.
+
+```swift
+let recents = RecentItems(key: "recentVideos")
+
+CommandGroup(after: .newItem) {
+    Button("Open Video…", action: openVideo).keyboardShortcut("o")
+    OpenRecentMenu(recents: recents) { url in open(url) }
+}
+```
+
+### Tokens
+
+`DMMotion` has three curves: `.snappy` (0.18 s) for hover and selection, `.smooth` (0.3 s) for panels and scrolling, and `.spring` (0.5 s, bounce 0.15) for things joining, leaving or reflowing. Under Reduce Motion each becomes a short ease with no overshoot, and `DMMotion.transition(_:reduceMotion:)` becomes a fade. Use `.dmAnimation(_:value:)` in views and `withDMAnimation(_:_:)` elsewhere. `DMRadius` has `small` (6), `medium` (12) and `large` (20); a shape inset by `padding` inside another uses `DMRadius.inner(outer:padding:)`, which is `outer − padding`. `DMStroke` holds the card fill (4.5%) and hairline (7%, 35% and 1.5 points under Increase Contrast), and `.dmHairline(_:)` draws it. `DMLayout` holds the Settings width (500), inspector padding (14), card spacing and the margin for floating capsules (16).
+
+```swift
+tile
+    .clipShape(RoundedRectangle(cornerRadius: DMRadius.large, style: .continuous))
+    .dmAnimation(.snappy, value: isSelected)
+
+Form { … }
+    .formStyle(.grouped)
+    .frame(width: DMLayout.settingsWidth)
+```
+
+## Previews and tests
+
+Every view has a `#Preview`. `swift test` covers Info.plist parsing, recent-item pruning and title disambiguation, typed-value parsing and clamping for the slider, the Dock progress throttle, the status countdown and the radius rule.
