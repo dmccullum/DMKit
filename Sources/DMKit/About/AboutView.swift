@@ -150,7 +150,8 @@ public struct AboutView<Signature: View>: View {
             }
             .ignoresSafeArea()
         }
-        .onContinuousHover(coordinateSpace: .local) { phase in
+        .coordinateSpace(Self.pointerSpace)
+        .onContinuousHover(coordinateSpace: Self.pointerSpace) { phase in
             switch phase {
             case .active(let location): pointer = location
             case .ended: pointer = nil
@@ -159,6 +160,10 @@ public struct AboutView<Signature: View>: View {
         .environment(\.aboutPointerLocation, pointer)
         .windowMinimizeBehavior(.disabled)
     }
+
+    /// The space `aboutPointerLocation` is measured in: the About window's
+    /// content. Read a signature's frame in it to compare with the pointer.
+    public static var pointerSpace: NamedCoordinateSpace { .named("DMKit.AboutPointer") }
 
     private var name: some View {
         Text(info.name)
@@ -177,8 +182,8 @@ public struct AboutView<Signature: View>: View {
 }
 
 extension EnvironmentValues {
-    /// Where the pointer is over the About window, in the window's content
-    /// coordinates, or nil when it's outside. Set by `AboutView` for its
+    /// Where the pointer is over the About window, in `AboutView.pointerSpace`
+    /// (read a view's frame in that space to compare), or nil when it's outside. Set by `AboutView` for its
     /// backdrop and signature.
     @Entry public var aboutPointerLocation: CGPoint? = nil
 }
