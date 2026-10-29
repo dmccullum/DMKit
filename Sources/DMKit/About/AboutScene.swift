@@ -2,10 +2,15 @@ import SwiftUI
 
 /// The About window: a single `Window` with a hidden title bar that you drag by
 /// its background, sized to its content, centered, never restored at launch and
-/// never minimized, and not listed in the Window menu. It also installs
-/// `AboutCommands`, so App › About opens it.
+/// never minimized, and not listed in the Window menu.
+///
+/// It doesn't add App › About itself. Put `AboutCommands()` in the main scene's
+/// `.commands`, so the menu item doesn't depend on a scene whose commands are removed:
 ///
 /// ```swift
+/// WindowGroup { ContentView() }
+///     .commands { AboutCommands() }
+///
 /// AboutScene(links: AboutLinks(website: site, sourceCode: repo)) {
 ///     PipelineDial()
 /// }
@@ -37,12 +42,10 @@ public struct AboutScene<Signature: View>: Scene {
         .windowBackgroundDragBehavior(.enabled)
         .restorationBehavior(.disabled)
         .defaultPosition(.center)
-        // Keeps “About …” out of the Window menu. AboutCommands is applied outside it so App › About
-        // survives; if it ever goes missing, add AboutCommands to the main scene instead.
+        // Keeps “About …” out of the Window menu. SwiftUI documents `commandsRemoved()` as excluding
+        // “any commands defined by its children”, which says nothing about `.commands` applied after
+        // it, so App › About comes from AboutCommands in the main scene instead.
         .commandsRemoved()
-        .commands {
-            AboutCommands(appName: info.name, windowID: id)
-        }
     }
 }
 
@@ -52,8 +55,9 @@ extension AboutScene where Signature == EmptyView {
     }
 }
 
-/// Replaces App › About with an item that opens the window `windowID`.
-/// `AboutScene` installs this itself; add it only when you host the About view another way.
+/// Replaces App › About with “About <App>”, which opens the window `windowID`.
+/// Add it to the main scene's `.commands`; `AboutScene` doesn't install it.
+/// Pass the same `windowID` you gave `AboutScene`, if you gave it one.
 public struct AboutCommands: Commands {
     public static let defaultWindowID = "about"
 

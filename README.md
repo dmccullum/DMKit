@@ -35,9 +35,16 @@ Then `import DMKit` in the files that use it.
 
 ### AboutScene
 
-A `Window` scene for App › About: hidden title bar, dragged by its background, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. It installs `AboutCommands`, which replaces App › About. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+A `Window` scene for App › About: hidden title bar, dragged by its background, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+
+`AboutScene` doesn't add the menu item. Add `AboutCommands()` to the main scene's `.commands`; it replaces App › About with “About <App>”, which opens the About window. `AboutScene` removes its own scene's commands so it stays out of the Window menu, and commands attached to that scene would depend on how SwiftUI treats `.commands` after `.commandsRemoved()`, which its documentation doesn't say.
 
 ```swift
+WindowGroup { ContentView() }
+    .commands {
+        AboutCommands()
+    }
+
 AboutScene(links: AboutLinks(
     website: URL(string: "https://example.com/pluck"),
     sourceCode: URL(string: "https://example.com/pluck/source"),

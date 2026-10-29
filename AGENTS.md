@@ -21,7 +21,7 @@ One component per commit, deleting the app's own version in the same commit. Nam
 
 | Replace | With |
 |---|---|
-| Custom About panel or the bare system panel | `AboutScene`, keeping the app's signature moment as its `signature` view |
+| Custom About panel or the bare system panel | `AboutScene`, keeping the app's signature moment as its `signature` view, plus `AboutCommands()` in the main scene's `.commands` (AboutScene doesn't add App › About) |
 | A dead or partial Help menu | `FamilyHelpCommands` |
 | SwiftUI's unnamed Undo/Redo | `UndoCommands` |
 | Toasts, banners, notices, write-only `statusMessage` | `.statusCapsule($status)`; failures become alerts titled with what failed |
