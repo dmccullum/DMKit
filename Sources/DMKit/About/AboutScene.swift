@@ -60,6 +60,9 @@ public struct AboutScene<Signature: View>: Scene {
         // which could include parts of a signature that draw without gestures of their own.
         .windowBackgroundDragBehavior(.disabled)
         .restorationBehavior(.disabled)
+        // Without this SwiftUI can route a file opened from Finder or `open` to this window
+        // and show a closed About window again.
+        .handlesExternalEvents(matching: [])
         .defaultPosition(.center)
         // Keeps “About …” out of the Window menu. SwiftUI documents `commandsRemoved()` as excluding
         // “any commands defined by its children”, which says nothing about `.commands` applied after
