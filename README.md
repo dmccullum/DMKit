@@ -143,11 +143,17 @@ FloatingBar {
 
 ### DropTarget
 
-`.dropTarget(for:action:)` accepts dropped items and draws the family drop outline while they're over the view: a 2.5-point dashed accent line (9 on, 6 off) over a 6% accent fill, inset 12 points. With no `cornerRadius` the outline is a `ConcentricRectangle`, so it follows the window's or card's corners; with one, it uses that radius minus the inset. `.dropTargetOutline(_:)` draws the outline for views that keep their own `dropDestination`. Empty states that take a drop say “Drop <things> to <verb>” and have one `.borderedProminent` button titled exactly like the File menu item.
+`.dropTarget(for:action:)` accepts dropped items and draws the family drop outline while they're over the view: a 2.5-point dashed accent line (9 on, 6 off) over a 6% accent fill, inset 12 points. With no `cornerRadius` the outline is a `ConcentricRectangle`, so it follows the window's or card's corners; with one, it uses that radius minus the inset. `filled: false` draws the line with no fill. Pass `isTargeted:` a `Binding<Bool>` to drive the view's own hover reaction while DMKit draws the outline. `.dropTargetOutline(_:)` draws the outline for views that keep their own `dropDestination`. Empty states that take a drop say “Drop <things> to <verb>” and have one `.borderedProminent` button titled exactly like the File menu item.
 
 ```swift
 emptyState
     .dropTarget(for: URL.self) { urls, _ in model.open(urls) }
+
+@State private var isTargeted = false
+
+dropScreen
+    .scaleEffect(isTargeted ? 1.04 : 1)
+    .dropTarget(for: URL.self, isTargeted: $isTargeted) { urls, _ in model.open(urls) }
 ```
 
 ### File panels as sheets

@@ -13,6 +13,7 @@ public struct DropTargetOutline: ViewModifier {
     private let isTargeted: Bool
     private let inset: CGFloat
     private let cornerRadius: CGFloat?
+    private let filled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameters:
@@ -20,10 +21,13 @@ public struct DropTargetOutline: ViewModifier {
     ///   - cornerRadius: The radius of the shape the outline sits in; the
     ///     outline uses that minus `inset`. Nil follows the container shape
     ///     (the window's corners, or a card's `.containerShape`).
-    public init(isTargeted: Bool, inset: CGFloat = 12, cornerRadius: CGFloat? = nil) {
+    ///   - filled: Whether the faint accent fill shows inside the line. Pass
+    ///     false over content that should stay untinted, such as a photo.
+    public init(isTargeted: Bool, inset: CGFloat = 12, cornerRadius: CGFloat? = nil, filled: Bool = true) {
         self.isTargeted = isTargeted
         self.inset = inset
         self.cornerRadius = cornerRadius
+        self.filled = filled
     }
 
     public func body(content: Content) -> some View {
@@ -51,7 +55,9 @@ public struct DropTargetOutline: ViewModifier {
 
     private func outline<S: Shape>(in shape: S) -> some View {
         ZStack {
-            shape.fill(Color.accentColor.opacity(0.06))
+            if filled {
+                shape.fill(Color.accentColor.opacity(0.06))
+            }
             // Centered on the edge rather than inside it, which a concentric shape can't do.
             shape.stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [9, 6]))
         }
@@ -61,8 +67,13 @@ public struct DropTargetOutline: ViewModifier {
 extension View {
     /// Draws the family drop outline while `isTargeted`, for views that manage
     /// their own `dropDestination`.
-    public func dropTargetOutline(_ isTargeted: Bool, inset: CGFloat = 12, cornerRadius: CGFloat? = nil) -> some View {
-        modifier(DropTargetOutline(isTargeted: isTargeted, inset: inset, cornerRadius: cornerRadius))
+    public func dropTargetOutline(
+        _ isTargeted: Bool,
+        inset: CGFloat = 12,
+        cornerRadius: CGFloat? = nil,
+        filled: Bool = true
+    ) -> some View {
+        modifier(DropTargetOutline(isTargeted: isTargeted, inset: inset, cornerRadius: cornerRadius, filled: filled))
     }
 
     /// Accepts dropped items of `type` and draws the family drop outline while
@@ -71,9 +82,34 @@ extension View {
         for type: T.Type,
         inset: CGFloat = 12,
         cornerRadius: CGFloat? = nil,
+        filled: Bool = true,
         action: @escaping ([T], CGPoint) -> Bool
     ) -> some View {
-        modifier(DropTarget(type: type, inset: inset, cornerRadius: cornerRadius, action: action))
+        modifier(DropTarget(type: type, inset: inset, cornerRadius: cornerRadius, filled: filled,
+                            isTargetedBinding: nil, action: action))
+    }
+
+    /// Accepts dropped items of `type`, draws the family drop outline while
+    /// they're over this view, and sets `isTargeted` to match, so the view can
+    /// react to the hover itself (lift an icon, change its copy).
+    ///
+    /// ```swift
+    /// @State private var isTargeted = false
+    ///
+    /// emptyState
+    ///     .scaleEffect(isTargeted ? 1.04 : 1)
+    ///     .dropTarget(for: URL.self, isTargeted: $isTargeted) { urls, _ in model.open(urls) }
+    /// ```
+    public func dropTarget<T: Transferable>(
+        for type: T.Type,
+        inset: CGFloat = 12,
+        cornerRadius: CGFloat? = nil,
+        filled: Bool = true,
+        isTargeted: Binding<Bool>,
+        action: @escaping ([T], CGPoint) -> Bool
+    ) -> some View {
+        modifier(DropTarget(type: type, inset: inset, cornerRadius: cornerRadius, filled: filled,
+                            isTargetedBinding: isTargeted, action: action))
     }
 }
 
@@ -81,6 +117,8 @@ private struct DropTarget<T: Transferable>: ViewModifier {
     let type: T.Type
     let inset: CGFloat
     let cornerRadius: CGFloat?
+    let filled: Bool
+    let isTargetedBinding: Binding<Bool>?
     let action: ([T], CGPoint) -> Bool
     @State private var isTargeted = false
 
@@ -88,8 +126,13 @@ private struct DropTarget<T: Transferable>: ViewModifier {
         content
             .dropDestination(for: type) { items, location in
                 action(items, location)
-            } isTargeted: { isTargeted = $0 }
-            .dropTargetOutline(isTargeted, inset: inset, cornerRadius: cornerRadius)
+            } isTargeted: { targeted in
+                isTargeted = targeted
+                if let isTargetedBinding, isTargetedBinding.wrappedValue != targeted {
+                    isTargetedBinding.wrappedValue = targeted
+                }
+            }
+            .dropTargetOutline(isTargeted, inset: inset, cornerRadius: cornerRadius, filled: filled)
     }
 }
 
@@ -108,4 +151,17 @@ private struct DropTarget<T: Transferable>: ViewModifier {
     }
     .frame(width: 480, height: 320)
     .dropTargetOutline(true, cornerRadius: DMRadius.large)
+}
+
+#Preview("Outline only, reporting hover") {
+    @Previewable @State var isTargeted = false
+    LinearGradient(colors: [.orange, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)
+        .overlay {
+            Text(isTargeted ? "Release to open" : "Drop an image here")
+                .font(.title3)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
+        }
+        .frame(width: 480, height: 320)
+        .dropTarget(for: URL.self, cornerRadius: DMRadius.large, filled: false, isTargeted: $isTargeted) { _, _ in true }
 }

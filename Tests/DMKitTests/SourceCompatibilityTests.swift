@@ -13,4 +13,11 @@ struct SourceCompatibilityTests {
         _ = FamilyHelpCommands(appName: "Ditto", help: .action {}, keyboardShortcuts: .action {})
         _ = FamilyHelpCommands(help: .url(guide))
     }
+
+    @Test func dropTargetKeepsItsShortForm() {
+        _ = Color.clear.dropTarget(for: URL.self) { _, _ in true }
+        _ = Color.clear.dropTarget(for: URL.self, isTargeted: .constant(false)) { _, _ in true }
+        _ = Color.clear.dropTargetOutline(true)
+        _ = Color.clear.dropTargetOutline(true, filled: false)
+    }
 }
