@@ -97,6 +97,8 @@ Every canvas or main object has a context menu that repeats Copy, Share and Expo
 
 **Menu icons.** No SF Symbols on menu-bar items, context-menu items, or in-window pop-up and pull-down `Menu`s. macOS 27 hides them by default, and John Gruber's position, which this family follows, is that Tahoe's menu icons were a mistake; leaving them in makes 26 and 27 look different. Write plain `Button("Title")`. Keep the images macOS adds itself (Share, Settings, Print) and images that are the content: file and app icons in Open With and recents, color swatches, recipe and canister thumbnails. Toolbar buttons keep their symbols, written as `Label(title, systemImage:)` so VoiceOver and Icon and Text mode get a title.
 
+**Inspector cards.** `InspectorCard` throughout. Each card's header has an SF Symbol in the accent color, the same symbol for the same idea across apps (`aqi.medium` for grain, `textformat` for font). One color only, never a color per card. A card with an on/off switch passes `isActive`: off, its symbol and title turn gray and its fill goes, leaving the outline. In-window symbols are not menu icons; the menu rule below doesn't apply to them.
+
 **Window titles.** File name as title, facts as subtitle joined by “ · ” (“1080×1920 · 23.976 fps”). A proxy icon via `navigationDocument` where a file is open.
 
 ## Glass
