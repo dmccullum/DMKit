@@ -50,7 +50,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 
 ## Shortcut map
 
-One meaning per shortcut across all seven apps. Never reassign a standard macOS shortcut.
+One meaning per shortcut across all seven apps. Never reassign a standard macOS shortcut. Each app follows the closest Apple precedent for its noun: an app that copies a Style uses ⌥⌘C / ⌥⌘V, and one that copies Settings or Edits uses ⇧⌘C / ⇧⌘V.
 
 | Keys | Meaning |
 |---|---|
@@ -58,7 +58,8 @@ One meaning per shortcut across all seven apps. Never reassign a standard macOS 
 | ⌘S | Save the document or current output (“Save Frame…” when it opens a panel) |
 | ⌘E / ⇧⌘E | Export primary output / secondary export |
 | ⌘C | Copy the selection, or the output image when nothing textual is selected (replace the pasteboard group; never a second ⌘C item) |
-| ⇧⌘C / ⇧⌘V | Copy / Paste Style or Settings |
+| ⌥⌘C / ⌥⌘V | Copy / Paste Style (Pages, Keynote and TextEdit) |
+| ⇧⌘C / ⇧⌘V | Copy / Paste Settings or Edits (Photos) |
 | ⇧⌘R | Show in Finder |
 | ⌘. | Cancel long work |
 | Space / ⌘Y | Quick Look the selection (Play/Pause in video apps) |
