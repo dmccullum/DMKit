@@ -34,8 +34,7 @@ public struct AboutLinks: Equatable, Sendable {
 ///
 /// An app whose signature is its icon art, such as Ditto's mark or Squish's
 /// clamp, passes `showsIcon: false`; the signature then takes the icon's place
-/// above the name. One whose signature already credits the maker, such as
-/// Accent's caption reel, passes `showsCredit: false` to drop the maker line.
+/// above the name.
 ///
 /// A `backdrop` fills the window behind everything, such as Granular's camera
 /// metal or Undertone's live gradient. It never takes clicks, so the window still
@@ -46,7 +45,6 @@ public struct AboutView<Signature: View>: View {
     private let info: AppInfo
     private let links: AboutLinks
     private let showsIcon: Bool
-    private let showsCredit: Bool
     private let signature: Signature
     private let backdrop: AnyView?
     @State private var pointer: CGPoint?
@@ -56,8 +54,6 @@ public struct AboutView<Signature: View>: View {
     /// - Parameters:
     ///   - showsIcon: False hides the app icon and puts the signature in its
     ///     place, for a signature that is the icon art itself.
-    ///   - showsCredit: False hides “Made with love by Daniel McCullum”, for a
-    ///     signature that already says it.
     ///   - signature: One interactive moment that belongs to the app, such as
     ///     Accent's caption reel or Granular's pipeline dial. Pass `EmptyView()`
     ///     until the app has one.
@@ -66,14 +62,12 @@ public struct AboutView<Signature: View>: View {
         info: AppInfo = .main,
         links: AboutLinks = AboutLinks(),
         showsIcon: Bool = true,
-        showsCredit: Bool = true,
         backdrop: AnyView? = nil,
         @ViewBuilder signature: () -> Signature
     ) {
         self.info = info
         self.links = links
         self.showsIcon = showsIcon
-        self.showsCredit = showsCredit
         self.backdrop = backdrop
         self.signature = signature()
     }
@@ -104,9 +98,6 @@ public struct AboutView<Signature: View>: View {
                         .textSelection(.enabled)
                 }
                 Group {
-                    if showsCredit {
-                        Text("Made with love by Daniel McCullum")
-                    }
                     if !info.copyrightLines.isEmpty {
                         // One line per sentence, so the license never wraps onto a line of its own.
                         Text(info.copyrightLines.joined(separator: "\n"))
@@ -189,8 +180,8 @@ extension EnvironmentValues {
 }
 
 extension AboutView where Signature == EmptyView {
-    public init(info: AppInfo = .main, links: AboutLinks = AboutLinks(), showsIcon: Bool = true, showsCredit: Bool = true) {
-        self.init(info: info, links: links, showsIcon: showsIcon, showsCredit: showsCredit) { EmptyView() }
+    public init(info: AppInfo = .main, links: AboutLinks = AboutLinks(), showsIcon: Bool = true) {
+        self.init(info: info, links: links, showsIcon: showsIcon) { EmptyView() }
     }
 }
 
@@ -216,11 +207,10 @@ extension AboutView where Signature == EmptyView {
     }
 }
 
-#Preview("About, credit in the signature") {
+#Preview("About, signature with text") {
     AboutView(
         info: AppInfo(name: "Accent", version: "2.0", build: "12",
-                      copyright: "Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0."),
-        showsCredit: false
+                      copyright: "Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0.")
     ) {
         Text("Made with love by Daniel McCullum")
             .font(.title3)

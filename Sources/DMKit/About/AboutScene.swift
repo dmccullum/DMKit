@@ -20,7 +20,6 @@ public struct AboutScene<Signature: View>: Scene {
     private let info: AppInfo
     private let links: AboutLinks
     private let showsIcon: Bool
-    private let showsCredit: Bool
     private let backdrop: AnyView?
     private let signature: () -> Signature
 
@@ -31,8 +30,6 @@ public struct AboutScene<Signature: View>: Scene {
     ///   - info: The name, version and copyright, read from Info.plist by default.
     ///   - showsIcon: False hides the app icon and puts the signature in its
     ///     place, for a signature that is the icon art itself (Ditto, Squish).
-    ///   - showsCredit: False hides “Made with love by Daniel McCullum”, for a
-    ///     signature that already says it (Accent's caption reel).
     ///   - backdrop: Fills the window behind the content and never takes clicks,
     ///     such as Granular's camera metal. Wrap it in `AnyView`.
     public init(
@@ -41,7 +38,6 @@ public struct AboutScene<Signature: View>: Scene {
         info: AppInfo = .main,
         links: AboutLinks = AboutLinks(),
         showsIcon: Bool = true,
-        showsCredit: Bool = true,
         backdrop: AnyView? = nil,
         @ViewBuilder signature: @escaping () -> Signature
     ) {
@@ -50,13 +46,12 @@ public struct AboutScene<Signature: View>: Scene {
         self.info = info.named(appName)
         self.links = links
         self.showsIcon = showsIcon
-        self.showsCredit = showsCredit
         self.signature = signature
     }
 
     public var body: some Scene {
         Window("About \(info.name)", id: id) {
-            AboutView(info: info, links: links, showsIcon: showsIcon, showsCredit: showsCredit, backdrop: backdrop, signature: signature)
+            AboutView(info: info, links: links, showsIcon: showsIcon, backdrop: backdrop, signature: signature)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -79,10 +74,9 @@ extension AboutScene where Signature == EmptyView {
         appName: String? = nil,
         info: AppInfo = .main,
         links: AboutLinks = AboutLinks(),
-        showsIcon: Bool = true,
-        showsCredit: Bool = true
+        showsIcon: Bool = true
     ) {
-        self.init(id: id, appName: appName, info: info, links: links, showsIcon: showsIcon, showsCredit: showsCredit) {
+        self.init(id: id, appName: appName, info: info, links: links, showsIcon: showsIcon) {
             EmptyView()
         }
     }
