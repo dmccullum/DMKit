@@ -127,7 +127,7 @@ InspectorCard("Exposure") {
 
 ### FloatingBar
 
-A glass capsule for controls over content: a transport, a zoom bar, a color tray. Regular control size, fixed inner padding, no shadow or stroke, and never `.interactive()`, so a slider inside doesn't make the bar flex. Buttons inside use `.buttonStyle(.floatingBar)` (no glass; a fill on hover and press). Standalone glass buttons that sit beside the bar go in `accessory` with `.buttonStyle(.glass)`; the bar and its accessories share one `GlassEffectContainer`. Under Reduce Transparency the bar is an opaque capsule with a hairline. `.floatingGlass(in:tint:)` applies the same glass and fallback to any other floating control.
+A glass capsule for controls over content: a transport, a zoom bar, a color tray. `shape:` takes any `InsettableShape` in place of the capsule, and `axis: .vertical` stacks the content for several rows or a grid. `padding:` overrides the inner padding: 6 points above and below and 10 at the ends in a row, 10 on every side in a stack. Regular control size, fixed inner padding, no shadow or stroke, and never `.interactive()`, so a slider inside doesn't make the bar flex. Buttons inside use `.buttonStyle(.floatingBar)` (no glass; a fill on hover and press). Standalone glass buttons that sit beside the bar go in `accessory` with `.buttonStyle(.glass)`; the bar and its accessories share one `GlassEffectContainer`. Under Reduce Transparency the bar is an opaque shape with a hairline. `.floatingGlass(in:tint:)` applies the same glass and fallback to any other floating control.
 
 ```swift
 FloatingBar {
@@ -138,6 +138,11 @@ FloatingBar {
     Button("Zoom to Fit", systemImage: "arrow.up.left.and.arrow.down.right", action: fit)
         .labelStyle(.iconOnly)
         .buttonStyle(.glass)
+}
+
+FloatingBar(shape: RoundedRectangle(cornerRadius: DMRadius.large, style: .continuous), axis: .vertical) {
+    HStack(spacing: 14) { transportButtons }
+    HStack(spacing: 12) { elapsed; scrubber; remaining }
 }
 ```
 

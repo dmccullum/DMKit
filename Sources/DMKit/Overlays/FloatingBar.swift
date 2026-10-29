@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// A capsule glass bar for controls over content: a transport, a zoom bar, a
-/// color tray. Regular control size, the same inner padding everywhere, and no
-/// shadow or stroke on the glass. The bar itself never takes `.interactive()`,
-/// so a slider or scrubber inside it doesn't make the whole bar flex.
+/// A glass bar for controls over content: a transport, a zoom bar, a color
+/// tray. A capsule unless you pass a `shape`. Regular control size, the same
+/// inner padding everywhere, and no shadow or stroke on the glass. The bar itself
+/// never takes `.interactive()`, so a slider or scrubber inside it doesn't make
+/// the whole bar flex.
 ///
 /// Buttons inside the bar use `.buttonStyle(.floatingBar)`, which is not glass:
 /// a glass button inside the glass bar would be glass on glass. Standalone glass
@@ -23,21 +24,52 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// Under Reduce Transparency the bar is an opaque window-colored capsule.
-public struct FloatingBar<Content: View, Accessory: View>: View {
+/// Rows of controls, or a grid, stack vertically in a rounded rectangle; a
+/// capsule's ends would cut into them:
+///
+/// ```swift
+/// FloatingBar(shape: RoundedRectangle(cornerRadius: DMRadius.large, style: .continuous), axis: .vertical) {
+///     HStack { transportButtons }
+///     HStack { scrubber }
+/// }
+/// ```
+///
+/// Under Reduce Transparency the bar is an opaque window-colored shape with a hairline.
+public struct FloatingBar<Content: View, Accessory: View, BarShape: InsettableShape>: View {
+    private let shape: BarShape
+    private let axis: Axis
     private let spacing: CGFloat
+    private let padding: EdgeInsets
     private let tint: Color?
     private let content: Content
     private let accessory: Accessory
 
-    /// - Parameter tint: A glass tint, for bars over very bright or busy content.
+    /// The padding inside a horizontal bar: 6 points above and below, 10 at the ends.
+    public static var horizontalPadding: EdgeInsets { EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10) }
+    /// The padding inside a vertical bar: 10 points on every side. Inside a
+    /// rounded rectangle, round nested shapes to `DMRadius.inner(outer:padding:)`.
+    public static var verticalPadding: EdgeInsets { EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) }
+
+    /// - Parameters:
+    ///   - shape: The glass's shape, such as `RoundedRectangle(cornerRadius: DMRadius.large, style: .continuous)`.
+    ///   - axis: `.horizontal` lays `content` out in one row; `.vertical` stacks
+    ///     it, for several rows or a grid.
+    ///   - spacing: Between the items in `content`, and between the bar and its accessories.
+    ///   - padding: Inside the glass. Nil uses `horizontalPadding` or `verticalPadding` for `axis`.
+    ///   - tint: A glass tint, for bars over very bright or busy content.
     public init(
+        shape: BarShape,
+        axis: Axis = .horizontal,
         spacing: CGFloat = 8,
+        padding: EdgeInsets? = nil,
         tint: Color? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder accessory: () -> Accessory
     ) {
+        self.shape = shape
+        self.axis = axis
         self.spacing = spacing
+        self.padding = padding ?? (axis == .horizontal ? Self.horizontalPadding : Self.verticalPadding)
         self.tint = tint
         self.content = content()
         self.accessory = accessory()
@@ -46,13 +78,16 @@ public struct FloatingBar<Content: View, Accessory: View>: View {
     public var body: some View {
         GlassEffectContainer(spacing: spacing) {
             HStack(spacing: spacing) {
-                HStack(spacing: spacing) {
-                    content
+                Group {
+                    if axis == .horizontal {
+                        HStack(spacing: spacing) { content }
+                    } else {
+                        VStack(spacing: spacing) { content }
+                    }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(padding)
                 .frame(minHeight: 40)
-                .floatingGlass(in: Capsule(), tint: tint)
+                .floatingGlass(in: shape, tint: tint)
 
                 accessory
             }
@@ -62,9 +97,45 @@ public struct FloatingBar<Content: View, Accessory: View>: View {
     }
 }
 
+extension FloatingBar where BarShape == Capsule {
+    /// A capsule bar. See `init(shape:axis:spacing:padding:tint:content:accessory:)`.
+    public init(
+        axis: Axis = .horizontal,
+        spacing: CGFloat = 8,
+        padding: EdgeInsets? = nil,
+        tint: Color? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder accessory: () -> Accessory
+    ) {
+        self.init(shape: Capsule(), axis: axis, spacing: spacing, padding: padding, tint: tint,
+                  content: content, accessory: accessory)
+    }
+}
+
 extension FloatingBar where Accessory == EmptyView {
-    public init(spacing: CGFloat = 8, tint: Color? = nil, @ViewBuilder content: () -> Content) {
-        self.init(spacing: spacing, tint: tint, content: content, accessory: { EmptyView() })
+    public init(
+        shape: BarShape,
+        axis: Axis = .horizontal,
+        spacing: CGFloat = 8,
+        padding: EdgeInsets? = nil,
+        tint: Color? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(shape: shape, axis: axis, spacing: spacing, padding: padding, tint: tint,
+                  content: content, accessory: { EmptyView() })
+    }
+}
+
+extension FloatingBar where Accessory == EmptyView, BarShape == Capsule {
+    public init(
+        axis: Axis = .horizontal,
+        spacing: CGFloat = 8,
+        padding: EdgeInsets? = nil,
+        tint: Color? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(shape: Capsule(), axis: axis, spacing: spacing, padding: padding, tint: tint,
+                  content: content, accessory: { EmptyView() })
     }
 }
 
@@ -131,6 +202,37 @@ extension ButtonStyle where Self == FloatingBarButtonStyle {
                 .buttonStyle(.glass)
                 .help("Zoom to Fit")
         }
+        .padding(DMLayout.overlayMargin)
+    }
+    .frame(width: 520, height: 320)
+}
+
+#Preview("Two-row bar") {
+    @Previewable @State var position = 0.4
+    ZStack(alignment: .bottom) {
+        Color.black
+        FloatingBar(shape: RoundedRectangle(cornerRadius: DMRadius.large, style: .continuous), axis: .vertical) {
+            HStack(spacing: 14) {
+                Button("Previous Frame", systemImage: "backward.frame.fill") {}
+                    .buttonStyle(.floatingBar)
+                    .help("Previous Frame")
+                Button("Play", systemImage: "play.fill") {}
+                    .buttonStyle(.floatingBar)
+                    .help("Play")
+                Button("Next Frame", systemImage: "forward.frame.fill") {}
+                    .buttonStyle(.floatingBar)
+                    .help("Next Frame")
+            }
+            HStack(spacing: 12) {
+                Text("00:00:04:12").monospacedDigit()
+                Slider(value: $position) { Text("Position") }
+                    .labelsHidden()
+                Text("−00:00:06:00").monospacedDigit()
+            }
+            .font(.callout)
+        }
+        .frame(width: 440)
+        .environment(\.colorScheme, .dark)
         .padding(DMLayout.overlayMargin)
     }
     .frame(width: 520, height: 320)
