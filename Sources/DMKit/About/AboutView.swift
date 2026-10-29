@@ -36,12 +36,20 @@ public struct AboutLinks: Equatable, Sendable {
 /// clamp, passes `showsIcon: false`; the signature then takes the icon's place
 /// above the name. One whose signature already credits the maker, such as
 /// Accent's caption reel, passes `showsCredit: false` to drop the maker line.
+///
+/// A `backdrop` fills the window behind everything, such as Granular's camera
+/// metal or Undertone's live gradient. It never takes clicks, so the window still
+/// drags from it. The pointer's location over the window, or nil when it's
+/// outside, is in the environment as `aboutPointerLocation` for the backdrop and
+/// the signature to follow.
 public struct AboutView<Signature: View>: View {
     private let info: AppInfo
     private let links: AboutLinks
     private let showsIcon: Bool
     private let showsCredit: Bool
     private let signature: Signature
+    private let backdrop: AnyView?
+    @State private var pointer: CGPoint?
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.openURL) private var openURL
 
@@ -53,17 +61,20 @@ public struct AboutView<Signature: View>: View {
     ///   - signature: One interactive moment that belongs to the app, such as
     ///     Accent's caption reel or Granular's pipeline dial. Pass `EmptyView()`
     ///     until the app has one.
+    ///   - backdrop: Fills the window behind the content and never takes clicks.
     public init(
         info: AppInfo = .main,
         links: AboutLinks = AboutLinks(),
         showsIcon: Bool = true,
         showsCredit: Bool = true,
+        backdrop: AnyView? = nil,
         @ViewBuilder signature: () -> Signature
     ) {
         self.info = info
         self.links = links
         self.showsIcon = showsIcon
         self.showsCredit = showsCredit
+        self.backdrop = backdrop
         self.signature = signature()
     }
 
@@ -125,13 +136,27 @@ public struct AboutView<Signature: View>: View {
         .padding(.bottom, 24)
         .frame(width: 400)
         .background {
-            Color.clear
-                .contentShape(Rectangle())
-                .gesture(WindowDragGesture())
-                .allowsWindowActivationEvents()
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
+            ZStack {
+                if let backdrop {
+                    backdrop
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(WindowDragGesture())
+                    .allowsWindowActivationEvents()
+                    .accessibilityHidden(true)
+            }
+            .ignoresSafeArea()
         }
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            switch phase {
+            case .active(let location): pointer = location
+            case .ended: pointer = nil
+            }
+        }
+        .environment(\.aboutPointerLocation, pointer)
         .windowMinimizeBehavior(.disabled)
     }
 
@@ -149,6 +174,13 @@ public struct AboutView<Signature: View>: View {
             // The whole slot takes the press, so none of it moves the window.
             .contentShape(Rectangle())
     }
+}
+
+extension EnvironmentValues {
+    /// Where the pointer is over the About window, in the window's content
+    /// coordinates, or nil when it's outside. Set by `AboutView` for its
+    /// backdrop and signature.
+    @Entry public var aboutPointerLocation: CGPoint? = nil
 }
 
 extension AboutView where Signature == EmptyView {

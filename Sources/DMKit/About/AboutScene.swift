@@ -21,6 +21,7 @@ public struct AboutScene<Signature: View>: Scene {
     private let links: AboutLinks
     private let showsIcon: Bool
     private let showsCredit: Bool
+    private let backdrop: AnyView?
     private let signature: () -> Signature
 
     /// - Parameters:
@@ -32,6 +33,8 @@ public struct AboutScene<Signature: View>: Scene {
     ///     place, for a signature that is the icon art itself (Ditto, Squish).
     ///   - showsCredit: False hides “Made with love by Daniel McCullum”, for a
     ///     signature that already says it (Accent's caption reel).
+    ///   - backdrop: Fills the window behind the content and never takes clicks,
+    ///     such as Granular's camera metal. Wrap it in `AnyView`.
     public init(
         id: String = AboutCommands.defaultWindowID,
         appName: String? = nil,
@@ -39,8 +42,10 @@ public struct AboutScene<Signature: View>: Scene {
         links: AboutLinks = AboutLinks(),
         showsIcon: Bool = true,
         showsCredit: Bool = true,
+        backdrop: AnyView? = nil,
         @ViewBuilder signature: @escaping () -> Signature
     ) {
+        self.backdrop = backdrop
         self.id = id
         self.info = info.named(appName)
         self.links = links
@@ -51,7 +56,7 @@ public struct AboutScene<Signature: View>: Scene {
 
     public var body: some Scene {
         Window("About \(info.name)", id: id) {
-            AboutView(info: info, links: links, showsIcon: showsIcon, showsCredit: showsCredit, signature: signature)
+            AboutView(info: info, links: links, showsIcon: showsIcon, showsCredit: showsCredit, backdrop: backdrop, signature: signature)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
