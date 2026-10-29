@@ -12,7 +12,11 @@ The written rules the components implement are in [FAMILY.md](FAMILY.md). Agents
 
 ## Adding DMKit to an app
 
-DMKit lives next to the app repositories, in `~/Documents/GitHub/DMKit`, and is referenced by relative path. It has no remote.
+DMKit lives next to the app repositories, in `~/Documents/GitHub/DMKit`, and is referenced by relative path. To build an app from a fresh clone, clone DMKit into the same parent folder first:
+
+```bash
+git clone https://github.com/dmccullum/DMKit.git
+```
 
 **SwiftPM apps** (Accent, Granular, Tally, Undertone). In `Package.swift`:
 
@@ -232,3 +236,9 @@ Form { … }
 ## Previews and tests
 
 Every view has a `#Preview`. `swift test` covers Info.plist parsing and the app-name fallbacks, recent-item pruning and title disambiguation, `withSecurityScope`, typed-value parsing and clamping for the slider and its undo names, the Dock progress throttle, the Dock badge rules, the status countdown and leading images, the radius rule and the glass fallbacks, `WindowReader`'s two timings against a real `NSWindow`, and that the call sites the apps already use still compile.
+
+## License
+
+Copyright (c) 2026 Daniel McCullum.
+
+DMKit is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; see the license for details.
