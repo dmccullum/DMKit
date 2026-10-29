@@ -24,6 +24,13 @@ public struct AboutLinks: Equatable, Sendable {
 /// The family About layout, top to bottom: the app icon, the name, the app's
 /// signature moment, “Version x (build)”, the maker line, the copyright line from
 /// Info.plist, and up to three link buttons. `AboutScene` hosts it in a window.
+///
+/// Dragging anywhere but the signature, the version line and the link buttons
+/// moves the window. The drag comes from a `WindowDragGesture` on a layer behind
+/// the content, and the signature's whole frame is hit-testable, so a press in the
+/// signature never reaches that layer: a dial or clamp gets every drag that starts
+/// on it, whether it uses SwiftUI gestures or an AppKit view. A static signature
+/// doesn't move the window either.
 public struct AboutView<Signature: View>: View {
     private let info: AppInfo
     private let links: AboutLinks
@@ -42,19 +49,25 @@ public struct AboutView<Signature: View>: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            // Text and the icon would otherwise catch presses; letting them through puts
+            // them on the drag layer, so the window moves from them as from the background.
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 96, height: 96)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
 
             Text(info.name)
                 .font(.title)
                 .fontWeight(.bold)
                 .padding(.top, 10)
+                .allowsHitTesting(false)
                 .accessibilityAddTraits(.isHeader)
 
             signature
+                // The whole slot takes the press, so none of it moves the window.
+                .contentShape(Rectangle())
                 .padding(.top, 18)
 
             VStack(spacing: 4) {
@@ -63,14 +76,16 @@ public struct AboutView<Signature: View>: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
-                Text("Made with love by Daniel McCullum")
-                    .foregroundStyle(contrast == .increased ? .secondary : .tertiary)
-                if let copyright = info.copyright {
-                    Text(copyright)
-                        .foregroundStyle(contrast == .increased ? .secondary : .tertiary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    Text("Made with love by Daniel McCullum")
+                    if let copyright = info.copyright {
+                        Text(copyright)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .foregroundStyle(contrast == .increased ? .secondary : .tertiary)
+                .allowsHitTesting(false)
             }
             .font(.callout)
             .padding(.top, 20)
@@ -90,6 +105,14 @@ public struct AboutView<Signature: View>: View {
         .padding(.top, 36)
         .padding(.bottom, 24)
         .frame(width: 400)
+        .background {
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(WindowDragGesture())
+                .allowsWindowActivationEvents()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
         .windowMinimizeBehavior(.disabled)
     }
 }
@@ -107,9 +130,27 @@ extension AboutView where Signature == EmptyView {
         links: AboutLinks(website: URL(string: "https://example.com"),
                           sourceCode: URL(string: "https://example.com/source"))
     ) {
-        Text("Signature moment")
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(.quaternary, in: .capsule)
+        PreviewDial()
+    }
+}
+
+/// An interactive signature for the preview: drag around it to turn it. In a
+/// window, the drag turns the dial and never moves the window.
+private struct PreviewDial: View {
+    @State private var angle = Angle.zero
+
+    var body: some View {
+        Circle()
+            .fill(.quaternary)
+            .overlay(alignment: .top) {
+                Capsule().fill(Color.accentColor).frame(width: 4, height: 18).padding(.top, 6)
+            }
+            .rotationEffect(angle)
+            .frame(width: 88, height: 88)
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let center = CGPoint(x: 44, y: 44)
+                angle = .radians(atan2(drag.location.x - center.x, center.y - drag.location.y))
+            })
+            .accessibilityLabel("Dial")
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The About window: a single `Window` with a hidden title bar that you drag by
-/// its background, sized to its content, centered, never restored at launch and
+/// anything but its signature (see `AboutView`), sized to its content, centered, never restored at launch and
 /// never minimized, and not listed in the Window menu.
 ///
 /// It doesn't add App › About itself. Put `AboutCommands()` in the main scene's
@@ -39,7 +39,10 @@ public struct AboutScene<Signature: View>: Scene {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-        .windowBackgroundDragBehavior(.enabled)
+        // AboutView drags the window with a WindowDragGesture on a layer behind everything but
+        // the signature. With background dragging the system decides what counts as background,
+        // which could include parts of a signature that draw without gestures of their own.
+        .windowBackgroundDragBehavior(.disabled)
         .restorationBehavior(.disabled)
         .defaultPosition(.center)
         // Keeps “About …” out of the Window menu. SwiftUI documents `commandsRemoved()` as excluding

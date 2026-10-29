@@ -26,7 +26,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 
 **F5 Appearance follows the system.** Accent alone forces Dark Aqua, like Final Cut Pro. Elsewhere a dark media stage is content, not a forced appearance.
 
-**F6 Scene modifiers, not NSWindow surgery.** Use `.windowStyle`, `.windowResizability`, `.windowBackgroundDragBehavior`, `.restorationBehavior`, `.defaultPosition`, `.containerBackground(for: .window)`, `.toolbarBackgroundVisibility`, `.windowMinimizeBehavior`. No reaching into the title bar's view hierarchy. Turn window tabbing off where tabs mean nothing. Every window keeps a visible, draggable chrome band, or uses `.windowBackgroundDragBehavior(.enabled)` when the title bar is hidden.
+**F6 Scene modifiers, not NSWindow surgery.** Use `.windowStyle`, `.windowResizability`, `.windowBackgroundDragBehavior`, `.restorationBehavior`, `.defaultPosition`, `.containerBackground(for: .window)`, `.toolbarBackgroundVisibility`, `.windowMinimizeBehavior`. No reaching into the title bar's view hierarchy. Turn window tabbing off where tabs mean nothing. Every window keeps a visible, draggable chrome band, or, when the title bar is hidden, uses `.windowBackgroundDragBehavior(.enabled)` or a `WindowDragGesture` on a layer behind the content (as `AboutScene` does, so its signature keeps its own drags).
 
 **F7 About window.** `AboutScene`, opened by `AboutCommands()` in the main scene's `.commands`. Top to bottom: icon with no added shadow, name, one interactive signature moment that belongs to the app, “Version x (build)”, “Made with love by Daniel McCullum”, the copyright line, then Website, Source Code and Acknowledgements. No taglines, no stacked materials, no blur blobs.
 

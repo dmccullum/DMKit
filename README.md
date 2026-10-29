@@ -35,7 +35,9 @@ Then `import DMKit` in the files that use it.
 
 ### AboutScene
 
-A `Window` scene for App › About: hidden title bar, dragged by its background, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+A `Window` scene for App › About: hidden title bar, dragged by anything but the signature, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+
+The signature keeps every drag that starts on it, so a dial or clamp never moves the window. `AboutScene` turns off `.windowBackgroundDragBehavior` and `AboutView` puts a `WindowDragGesture` on a layer behind its content instead. The icon, name, maker and copyright lines let presses through to that layer; the signature's whole frame takes them, so a press there never reaches it, whether the signature uses SwiftUI gestures or an AppKit view. The version line stays selectable and the link buttons stay buttons.
 
 `AboutScene` doesn't add the menu item. Add `AboutCommands()` to the main scene's `.commands`; it replaces App › About with “About <App>”, which opens the About window. `AboutScene` removes its own scene's commands so it stays out of the Window menu, and commands attached to that scene would depend on how SwiftUI treats `.commands` after `.commandsRemoved()`, which its documentation doesn't say.
 
