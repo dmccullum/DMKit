@@ -33,4 +33,18 @@ struct SourceCompatibilityTests {
         #expect(type(of: withAccessory) == FloatingBar<Text, Text, Capsule>.self)
         #expect(type(of: tray) == FloatingBar<TupleView<(Text, Text)>, EmptyView, RoundedRectangle>.self)
     }
+
+    @Test func sliderTakesEitherClosureShape() {
+        var value = 0.0
+        var commits = 0
+        _ = InspectorSlider("Exposure", value: value, in: -2...2, default: 0,
+                            preview: { value = $0 }, commit: { commits += 1 })
+        _ = InspectorSlider("Exposure", value: value, in: -2...2) { value = $0 } commit: { commits += 1 }
+        _ = InspectorSlider("Exposure", value: value, in: -2...2, default: 0,
+                            preview: { newValue, _ in value = newValue }, commit: { _ in commits += 1 })
+        let typed: InspectorSlider = InspectorSlider("Grain", value: value, in: 0...1) { _, _ in } commit: { change in
+            _ = change.undoActionName(for: "Grain")
+        }
+        _ = typed
+    }
 }

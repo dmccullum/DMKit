@@ -14,6 +14,9 @@ import SwiftUI
 /// - VoiceOver can adjust it, and has a “Reset to Default” action.
 ///
 /// Typed values, resets and VoiceOver adjustments each call `preview` then `commit`.
+///
+/// To name undo steps by what happened (“Reset Exposure” or “Change Exposure”),
+/// use the initializer whose `preview` and `commit` also receive a `Change`.
 public struct InspectorSlider: View {
     private let title: String
     private let value: Double
@@ -21,8 +24,8 @@ public struct InspectorSlider: View {
     private let defaultValue: Double?
     private let format: SliderValueFormat
     private let snapsToStep: Bool
-    private let preview: (Double) -> Void
-    private let commit: () -> Void
+    private let preview: (Double, Change) -> Void
+    private let commit: (Change) -> Void
 
     @State private var typedValue: String?
     @State private var pendingCommit: Task<Void, Never>?
@@ -32,6 +35,40 @@ public struct InspectorSlider: View {
 
     /// Seconds after the last nudge before it commits.
     static let nudgeCommitDelay: Duration = .milliseconds(600)
+
+    /// - Parameters:
+    ///   - default: The value double-clicking restores and the tick marks; nil for neither.
+    ///   - snapsToStep: Whether dragging rounds to `format.step`.
+    ///   - preview: Each new value, and the kind of change it belongs to. A drag
+    ///     or a run of nudges previews many values with the same kind.
+    ///   - commit: Once at the end of each change, with its kind.
+    ///
+    /// ```swift
+    /// InspectorSlider("Exposure", value: draft.exposure, in: -2...2, default: 0) { value, _ in
+    ///     draft.exposure = value
+    /// } commit: { change in
+    ///     model.commit(draft, as: change.undoActionName(for: "Exposure"))
+    /// }
+    /// ```
+    public init(
+        _ title: String,
+        value: Double,
+        in range: ClosedRange<Double>,
+        default defaultValue: Double? = nil,
+        format: SliderValueFormat? = nil,
+        snapsToStep: Bool = false,
+        preview: @escaping (Double, Change) -> Void,
+        commit: @escaping (Change) -> Void
+    ) {
+        self.title = title
+        self.value = value
+        self.range = range
+        self.defaultValue = defaultValue
+        self.format = format ?? .proportion(in: range)
+        self.snapsToStep = snapsToStep
+        self.preview = preview
+        self.commit = commit
+    }
 
     /// - Parameters:
     ///   - default: The value double-clicking restores and the tick marks; nil for neither.
@@ -46,14 +83,8 @@ public struct InspectorSlider: View {
         preview: @escaping (Double) -> Void,
         commit: @escaping () -> Void
     ) {
-        self.title = title
-        self.value = value
-        self.range = range
-        self.defaultValue = defaultValue
-        self.format = format ?? .proportion(in: range)
-        self.snapsToStep = snapsToStep
-        self.preview = preview
-        self.commit = commit
+        self.init(title, value: value, in: range, default: defaultValue, format: format, snapsToStep: snapsToStep,
+                  preview: { value, _ in preview(value) }, commit: { _ in commit() })
     }
 
     public var body: some View {
@@ -76,7 +107,7 @@ public struct InspectorSlider: View {
                 if editing {
                     flushPendingCommit()
                 } else {
-                    commit()
+                    commit(.drag)
                 }
             })
             .labelsHidden()
@@ -99,8 +130,8 @@ public struct InspectorSlider: View {
             .accessibilityValue(format.accessibilityText(for: value))
             .accessibilityAdjustableAction { direction in
                 switch direction {
-                case .increment: set(format.stepped(value, by: 1, in: range))
-                case .decrement: set(format.stepped(value, by: -1, in: range))
+                case .increment: set(format.stepped(value, by: 1, in: range), as: .adjust)
+                case .decrement: set(format.stepped(value, by: -1, in: range), as: .adjust)
                 @unknown default: break
                 }
             }
@@ -156,7 +187,7 @@ public struct InspectorSlider: View {
         Binding {
             value
         } set: { newValue in
-            preview(snapsToStep ? format.snapped(newValue, in: range) : newValue)
+            preview(snapsToStep ? format.snapped(newValue, in: range) : newValue, .drag)
         }
     }
 
@@ -165,26 +196,26 @@ public struct InspectorSlider: View {
     }
 
     /// A discrete change: one preview, one commit.
-    private func set(_ newValue: Double) {
+    private func set(_ newValue: Double, as change: Change) {
         flushPendingCommit()
-        preview(newValue)
-        commit()
+        preview(newValue, change)
+        commit(change)
     }
 
     private func resetToDefault() {
         guard isEnabled, let defaultValue else { return }
-        set(defaultValue)
+        set(defaultValue, as: .reset)
     }
 
     private func nudge(by steps: Double) {
         guard isEnabled else { return }
-        preview(format.stepped(value, by: steps, in: range))
+        preview(format.stepped(value, by: steps, in: range), .nudge)
         pendingCommit?.cancel()
         pendingCommit = Task {
             try? await Task.sleep(for: Self.nudgeCommitDelay)
             guard !Task.isCancelled else { return }
             pendingCommit = nil
-            commit()
+            commit(.nudge)
         }
     }
 
@@ -193,7 +224,7 @@ public struct InspectorSlider: View {
         guard let pending = pendingCommit else { return }
         pending.cancel()
         pendingCommit = nil
-        commit()
+        commit(.nudge)
     }
 
     private func commitTypedValue() {
@@ -205,7 +236,30 @@ public struct InspectorSlider: View {
             }
             return
         }
-        set(typed)
+        set(typed, as: .typed)
+    }
+}
+
+extension InspectorSlider {
+    /// What made a slider's value change, so the app can name the undo step.
+    nonisolated public enum Change: Equatable, Sendable {
+        /// Dragging the knob or clicking the track.
+        case drag
+        /// ← or → with the slider focused; a run of them is one change.
+        case nudge
+        /// A value typed into the readout.
+        case typed
+        /// A VoiceOver increment or decrement.
+        case adjust
+        /// A double-click, or VoiceOver's Reset to Default, putting back the default.
+        case reset
+
+        public var isReset: Bool { self == .reset }
+
+        /// “Reset <title>” for a reset, “Change <title>” for anything else.
+        public func undoActionName(for title: String) -> String {
+            isReset ? "Reset \(title)" : "Change \(title)"
+        }
     }
 }
 
@@ -259,6 +313,21 @@ private struct EndEditingOnOutsideClick: NSViewRepresentable {
             }
         }
     }
+}
+
+#Preview("Undo names by change") {
+    @Previewable @State var grain = 0.5
+    @Previewable @State var lastStep = "None"
+    VStack(alignment: .leading, spacing: 12) {
+        InspectorSlider("Grain", value: grain, in: 0...1, default: 0.5) { value, _ in
+            grain = value
+        } commit: { change in
+            lastStep = change.undoActionName(for: "Grain")
+        }
+        Text("Undo: \(lastStep)").foregroundStyle(.secondary)
+    }
+    .padding()
+    .frame(width: 280)
 }
 
 #Preview("Inspector slider") {

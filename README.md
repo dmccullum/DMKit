@@ -109,7 +109,7 @@ status = StatusMessage("Saved “Frame 0412.png”", leading: .thumbnail(frameIm
 
 ### Inspector controls
 
-`InspectorCard` groups controls under a semibold title with a trailing slot for a `CardResetButton` or a switch, on a 4.5% fill with a hairline that rises under Increase Contrast. `InspectorSlider` puts the title and value on one line over a full-width slider. It calls `preview` while dragging and `commit` once on release, so the app registers one undo step per gesture. Double-click the title or the slider to restore the default, which a tick marks under the track. Click the value to type one: Return commits, Esc cancels, anything that isn't a number beeps, and the result is clamped to the range. With the slider focused, ← and → nudge one step and ⇧ ten; a run of nudges commits once. VoiceOver can adjust it and has a Reset to Default action. `SliderValueFormat` sets the scale, sign, unit, decimals and step. `FilledSegments` is an `NSSegmentedControl` whose segments split the full width, and `StackedControl` puts a title over a control. Use `DMLayout.inspectorPadding` and `DMLayout.inspectorSpacing` around the cards.
+`InspectorCard` groups controls under a semibold title with a trailing slot for a `CardResetButton` or a switch, on a 4.5% fill with a hairline that rises under Increase Contrast. `InspectorSlider` puts the title and value on one line over a full-width slider. It calls `preview` while dragging and `commit` once on release, so the app registers one undo step per gesture. With the initializer whose closures take an `InspectorSlider.Change` (`.drag`, `.nudge`, `.typed`, `.adjust` for VoiceOver, `.reset`), each preview and commit also says what made the change, and `change.undoActionName(for: "Exposure")` returns “Reset Exposure” or “Change Exposure”. Double-click the title or the slider to restore the default, which a tick marks under the track. Click the value to type one: Return commits, Esc cancels, anything that isn't a number beeps, and the result is clamped to the range. With the slider focused, ← and → nudge one step and ⇧ ten; a run of nudges commits once. VoiceOver can adjust it and has a Reset to Default action. `SliderValueFormat` sets the scale, sign, unit, decimals and step. `FilledSegments` is an `NSSegmentedControl` whose segments split the full width, and `StackedControl` puts a title over a control. Use `DMLayout.inspectorPadding` and `DMLayout.inspectorSpacing` around the cards.
 
 ```swift
 InspectorCard("Exposure") {
@@ -119,6 +119,11 @@ InspectorCard("Exposure") {
                     format: SliderValueFormat(fractionDigits: 1, isSigned: true, unit: .stops, step: 0.1),
                     preview: { draft.exposure = $0 },
                     commit: { model.commit(draft, as: "Change Exposure") })
+    InspectorSlider("Grain", value: draft.grain, in: 0...1, default: 0.5) { value, _ in
+        draft.grain = value
+    } commit: { change in
+        model.commit(draft, as: change.undoActionName(for: "Grain"))
+    }
     FilledSegments("Look", selection: $look, segments: [
         .init(value: .natural, title: "Natural"), .init(value: .film, title: "Film")
     ])

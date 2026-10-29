@@ -82,3 +82,17 @@ struct SliderValueFormatTests {
         #expect(SliderValueFormat.fraction(of: 3, in: 3...3) == 0)
     }
 }
+
+@Suite("Slider change")
+struct SliderChangeTests {
+    @Test func resetsNameTheirStep() {
+        #expect(InspectorSlider.Change.reset.undoActionName(for: "Exposure") == "Reset Exposure")
+        #expect(InspectorSlider.Change.reset.isReset)
+    }
+
+    @Test(arguments: [InspectorSlider.Change.drag, .nudge, .typed, .adjust])
+    func otherChangesAreChanges(change: InspectorSlider.Change) {
+        #expect(change.undoActionName(for: "Exposure") == "Change Exposure")
+        #expect(!change.isReset)
+    }
+}
