@@ -200,7 +200,7 @@ DockBadge.shared.showWhileInactive(count: finished)
 
 ### RecentItems and OpenRecentMenu
 
-`RecentItems` keeps up to 10 recent files (configurable) in user defaults, each with a security-scoped bookmark, newest first. `note(_:)` and `clear()` are mirrored to `NSDocumentController`, which supplies the Dock menu's recent items. Files that no longer exist drop out when the app becomes active, and moved files are followed and re-bookmarked. `OpenRecentMenu` lists them under File › Open Recent with Clear Menu, without icons. Files that share a name get their folder after an em dash (“Clip.mov — Day 2”), with more of the path when the folders match too. Choosing a file that has since gone removes it and beeps. Sandboxed apps call `startAccessingSecurityScopedResource()` on the URL they're handed.
+`RecentItems` keeps up to 10 recent files (configurable) in user defaults, each with a security-scoped bookmark, newest first. `note(_:)` and `clear()` are mirrored to `NSDocumentController`, which supplies the Dock menu's recent items. Files that no longer exist drop out when the app becomes active, and moved files are followed and re-bookmarked. `OpenRecentMenu` lists them under File › Open Recent with Clear Menu, without icons. Files that share a name get their folder after an em dash (“Clip.mov — Day 2”), with more of the path when the folders match too. Choosing a file that has since gone removes it and beeps. Sandboxed apps call `startAccessingSecurityScopedResource()` on the URL they're handed, or read it inside `url.withSecurityScope { … }`, which starts access, runs the closure and stops access when it returns or throws.
 
 ```swift
 let recents = RecentItems(key: "recentVideos")

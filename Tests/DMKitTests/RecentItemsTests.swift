@@ -90,3 +90,16 @@ struct RecentItemsTests {
         #expect(RecentItems(key: "recents", defaults: defaults, mirrorsToDocumentController: false).items.isEmpty)
     }
 }
+
+@Suite("Security scope")
+struct SecurityScopeTests {
+    @Test func runsTheBodyAndPassesItsResultAndErrors() throws {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+        #expect(url.withSecurityScope { 42 } == 42)
+
+        struct Failure: Error {}
+        #expect(throws: Failure.self) {
+            try url.withSecurityScope { throw Failure() }
+        }
+    }
+}

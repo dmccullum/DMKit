@@ -47,8 +47,22 @@ nonisolated public struct RecentItem: Codable, Hashable, Identifiable, Sendable 
 }
 
 extension URL {
-    /// Runs `body` with access to a security-scoped URL, for as long as it runs.
-    nonisolated func withSecurityScope<T>(_ body: () throws -> T) rethrows -> T {
+    /// Runs `body` with access to the file or folder at a security-scoped URL,
+    /// and gives the access up when `body` returns or throws.
+    ///
+    /// Use it on URLs resolved from a security-scoped bookmark, such as
+    /// `RecentItem.resolve()`, or handed over by an open panel or a drop. It calls
+    /// `startAccessingSecurityScopedResource()` first and, only if that succeeded,
+    /// `stopAccessingSecurityScopedResource()` after. A URL that isn't security
+    /// scoped, or an app that isn't sandboxed, just runs `body`.
+    ///
+    /// ```swift
+    /// let data = try url.withSecurityScope { try Data(contentsOf: url) }
+    /// ```
+    ///
+    /// `body` is synchronous: the access ends when it returns, so don't start
+    /// work in it that reads the file later.
+    nonisolated public func withSecurityScope<T>(_ body: () throws -> T) rethrows -> T {
         let accessing = startAccessingSecurityScopedResource()
         defer { if accessing { stopAccessingSecurityScopedResource() } }
         return try body()
