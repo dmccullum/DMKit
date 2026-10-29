@@ -92,6 +92,20 @@ nonisolated public struct AppInfo: Equatable, Sendable {
         return trimmed
     }
 
+    /// The copyright split after each sentence, so “Copyright © 2026 Daniel
+    /// McCullum. Licensed under GPL-3.0.” becomes “Copyright © 2026 Daniel
+    /// McCullum.” and “Licensed under GPL-3.0.”. A single sentence stays one
+    /// line; no copyright gives no lines.
+    public var copyrightLines: [String] {
+        guard let copyright else { return [] }
+        let sentences = copyright.components(separatedBy: ". ")
+        return sentences.enumerated().compactMap { index, sentence in
+            let line = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { return nil }
+            return index < sentences.count - 1 ? line + "." : line
+        }
+    }
+
     /// “Version 1.2 (34)”, “Version 1.2” when the build matches or is missing,
     /// or nil when there's no version at all.
     public var versionLine: String? {

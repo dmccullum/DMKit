@@ -88,6 +88,21 @@ struct AppInfoTests {
         #expect(AppInfo(name: "App").versionLine == nil)
     }
 
+    @Test(arguments: [
+        ("Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0.",
+         ["Copyright © 2026 Daniel McCullum.", "Licensed under GPL-3.0."]),
+        ("Copyright © 2026 Daniel McCullum.", ["Copyright © 2026 Daniel McCullum."]),
+        ("Copyright © 2026 Daniel McCullum", ["Copyright © 2026 Daniel McCullum"]),
+        ("Licensed under GPL-3.0.  All rights reserved.", ["Licensed under GPL-3.0.", "All rights reserved."])
+    ] as [(String, [String])])
+    func copyrightSplitsAtSentences(copyright: String, expected: [String]) {
+        #expect(AppInfo(name: "App", copyright: copyright).copyrightLines == expected)
+    }
+
+    @Test func noCopyrightLinesWithoutCopyright() {
+        #expect(AppInfo(name: "App").copyrightLines.isEmpty)
+    }
+
     @Test func aboutLinksSkipMissingURLs() {
         let links = AboutLinks(website: URL(string: "https://example.com"), acknowledgements: URL(fileURLWithPath: "/tmp/n.txt"))
         #expect(links.items.map(\.title) == ["Website", "Acknowledgements"])

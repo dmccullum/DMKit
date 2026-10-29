@@ -22,8 +22,8 @@ public struct AboutLinks: Equatable, Sendable {
 }
 
 /// The family About layout, top to bottom: the app icon, the name, the app's
-/// signature moment, “Version x (build)”, the maker line, the copyright line from
-/// Info.plist, and up to three link buttons. `AboutScene` hosts it in a window.
+/// signature moment, “Version x (build)”, the maker line, the copyright from
+/// Info.plist with one line per sentence, and up to three link buttons. `AboutScene` hosts it in a window.
 ///
 /// Dragging anywhere but the signature, the version line and the link buttons
 /// moves the window. The drag comes from a `WindowDragGesture` on a layer behind
@@ -78,8 +78,9 @@ public struct AboutView<Signature: View>: View {
                 }
                 Group {
                     Text("Made with love by Daniel McCullum")
-                    if let copyright = info.copyright {
-                        Text(copyright)
+                    if !info.copyrightLines.isEmpty {
+                        // One line per sentence, so the license never wraps onto a line of its own.
+                        Text(info.copyrightLines.joined(separator: "\n"))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
