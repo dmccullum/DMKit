@@ -172,7 +172,7 @@ dropScreen
 
 ### File panels as sheets
 
-`NSSavePanel.present(in:)` (and so `NSOpenPanel`) shows the panel as a sheet on the window, on top of any sheet already showing, and runs it app-modally only when there's no window. `.providesHostingWindow()` at the root of a window's content puts that window in the environment as `\.hostingWindow`; `WindowReader` reports it to a closure instead.
+`NSSavePanel.present(in:)` (and so `NSOpenPanel`) shows the panel as a sheet on the window, on top of any sheet already showing, and runs it app-modally only when there's no window. `.providesHostingWindow()` at the root of a window's content puts that window in the environment as `\.hostingWindow`; `WindowReader` reports it to a closure instead, on the next turn of the run loop. `WindowReader(timing: .immediate)` reports it synchronously from `viewWillMove(toWindow:)`, before a new window first shows, so a saved frame applies before it appears; that call is inside a view update, so it should change the `NSWindow` and not SwiftUI state.
 
 ```swift
 @Environment(\.hostingWindow) private var window
@@ -180,6 +180,11 @@ dropScreen
 let panel = NSSavePanel()
 panel.allowedContentTypes = [.png]
 guard await panel.present(in: window) == .OK, let url = panel.url else { return }
+
+library.background(WindowReader(timing: .immediate) { window in
+    window?.setFrameUsingName("RecipeLibrary")
+    window?.setFrameAutosaveName("RecipeLibrary")
+})
 ```
 
 ### DockProgress and DockBadge

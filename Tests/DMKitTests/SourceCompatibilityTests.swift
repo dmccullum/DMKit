@@ -47,4 +47,9 @@ struct SourceCompatibilityTests {
         }
         _ = typed
     }
+
+    @Test func windowReaderDefaultsToDeferred() {
+        _ = WindowReader { _ in }
+        _ = WindowReader(timing: .immediate) { _ in }
+    }
 }
