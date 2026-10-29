@@ -23,7 +23,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 | Pluck | coral (existing asset) |
 | Squish | orange (existing asset) |
 | Tally | green, #23855A light / #3CC488 dark |
-| Undertone | rose, #C24E7E light / #E97BA7 dark |
+| Undertone | graphite, #5E5E63 light / #6C6C70 dark |
 
 **F5 Appearance follows the system.** Accent alone forces Dark Aqua, like Final Cut Pro. Elsewhere a dark media stage is content, not a forced appearance.
 
