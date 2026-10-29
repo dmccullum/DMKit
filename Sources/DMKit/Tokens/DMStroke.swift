@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Hairlines and card fills, as opacities of `Color.primary`. Increase Contrast
 /// raises the hairline so edges stay visible.
-public enum DMStroke {
+nonisolated public enum DMStroke {
     /// A card's fill.
     public static let fillOpacity: Double = 0.045
     /// A hairline at standard contrast.

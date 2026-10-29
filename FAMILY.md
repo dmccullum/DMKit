@@ -112,7 +112,7 @@ Every canvas or main object has a context menu that repeats Copy, Share and Expo
 ## Accessibility
 
 - **Reduce Motion** replaces moves, scales and springs with fades, including `NSWindow` frame animations (`NSWorkspace.shared.accessibilityDisplayShouldReduceMotion`). `DMMotion` does this for its curves.
-- **Reduce Transparency** replaces custom tints, backdrops and materials with opaque fills. `.floatingGlass(in:)` does this for glass.
+- **Reduce Transparency** replaces custom tints, backdrops and materials with opaque fills. `.floatingGlass(in:)` does this for glass; over a dark media stage use `.floatingGlassFallback(.darkStage)`, so the fill stays dark.
 - **Increase Contrast** (`@Environment(\.colorSchemeContrast) == .increased`) raises low-opacity hairlines, strokes and secondary text. `DMStroke` and `.dmHairline(_:)` do this for hairlines.
 - Icon-only buttons are `Label(…).labelStyle(.iconOnly)` with `.help(…)`, so VoiceOver reads a name and the pointer shows a tooltip.
 - Custom controls expose a role, a value and adjustable actions (`InspectorSlider` is the model).

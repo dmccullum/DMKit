@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import DMKit
 
@@ -67,6 +68,15 @@ struct TokenTests {
         #expect(DMRadius.inner(outer: DMRadius.medium, padding: 14) == 0)
         #expect(DMRadius.inner(outer: DMRadius.medium, padding: 14, minimum: 4) == 4)
         #expect(DMRadius.outer(inner: DMRadius.large, gap: 6) == 26)
+    }
+
+    @Test func glassFallbackHairlineRisesUnderIncreasedContrast() {
+        for fallback in [FloatingGlassFallback.windowBackground, .darkStage] {
+            #expect(fallback.hairline(.standard) == fallback.hairline)
+            #expect(fallback.hairline(.increased) == fallback.increasedContrastHairline)
+        }
+        #expect(FloatingGlassFallback.darkStage != .windowBackground)
+        #expect(EnvironmentValues().floatingGlassFallback == .windowBackground)
     }
 
     @Test func hairlineRisesUnderIncreasedContrast() {

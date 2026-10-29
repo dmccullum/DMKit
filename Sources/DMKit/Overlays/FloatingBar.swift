@@ -34,7 +34,9 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// Under Reduce Transparency the bar is an opaque window-colored shape with a hairline.
+/// Under Reduce Transparency the bar is an opaque window-colored shape with a
+/// hairline, or the fill `.floatingGlassFallback(_:)` sets around it, such as
+/// `.darkStage` over video.
 public struct FloatingBar<Content: View, Accessory: View, BarShape: InsettableShape>: View {
     private let shape: BarShape
     private let axis: Axis
