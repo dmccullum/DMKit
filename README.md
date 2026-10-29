@@ -179,11 +179,12 @@ guard await panel.present(in: window) == .OK, let url = panel.url else { return 
 
 ### DockProgress and DockBadge
 
-`DockProgress.shared.show(_:)` draws an accent-colored bar along the foot of the Dock icon; `hide()` restores the plain icon. It redraws at most twice a second and only when the value changes by a hundredth, but a skipped value is drawn when the half second ends and 100% is drawn at once, so the bar never stops short. `DockBadge.shared.showWhileInactive(count:)` badges the icon only while the app is in the background and clears it when the app becomes active.
+`DockProgress.shared.show(_:)` draws an accent-colored bar along the foot of the Dock icon; `hide()` restores the plain icon. It redraws at most twice a second and only when the value changes by a hundredth, but a skipped value is drawn when the half second ends and 100% is drawn at once, so the bar never stops short. `DockBadge.shared.show(_:)` and `show(count:)` badge the icon whether or not the app is in front, until the next change or `clear()`. `showWhileInactive(_:)` and `showWhileInactive(count:)` badge it only while the app is in the background and clear it when the app becomes active. An empty label or a zero count clears the badge.
 
 ```swift
 DockProgress.shared.show(Double(done) / Double(total))
 DockProgress.shared.hide()
+DockBadge.shared.show("\(done)/\(total)")
 DockBadge.shared.showWhileInactive(count: finished)
 ```
 
