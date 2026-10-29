@@ -91,7 +91,7 @@ Replaces Edit › Undo and Redo with items titled from the key window's undo man
 
 ### StatusCapsule
 
-`.statusCapsule($status)` shows a `StatusMessage` in a glass capsule over the view, at the bottom by default. A plain message stays at least 4 seconds, longer for long text, and its countdown stops while the pointer is over it. A message with a button stays until the next status replaces it or the button is used. `StatusMessage.progress(_:cancel:)` shows a spinner with the text until you clear or replace it. Each new status is posted to VoiceOver as an announcement. The capsule slides in, or fades under Reduce Motion, and is an opaque capsule under Reduce Transparency. The button inside is a plain borderless button, not glass.
+`.statusCapsule($status)` shows a `StatusMessage` in a glass capsule over the view, at the bottom by default. A plain message stays at least 4 seconds, longer for long text, and its countdown stops while the pointer is over it. A message with a button stays until the next status replaces it or the button is used. `StatusMessage.progress(_:cancel:)` shows a spinner with the text until you clear or replace it. `leading:` puts an `.image(Image)` (a symbol at the text's size) or a `.thumbnail(NSImage)` before the text; a thumbnail is fitted into 40 × 24 points with 4-point rounded corners. An `Action`'s `help:` is the button's tooltip. Each new status is posted to VoiceOver as an announcement. The capsule slides in, or fades under Reduce Motion, and is an opaque capsule under Reduce Transparency. The button inside is a plain borderless button, not glass.
 
 Errors are never statuses. Show an alert titled with what failed (“Couldn’t Export Image”), with the reason in its message. Long-running work that needs a Cancel button and live progress belongs in a persistent activity area, as in Accent's toolbar (`ShellActivityView.swift`).
 
@@ -103,6 +103,8 @@ canvas
 
 status = .progress("Rendering full-size image")
 status = StatusMessage("Exported “Dusk.png”", action: .init("Show in Finder") { reveal(url) })
+status = StatusMessage("Saved “Frame 0412.png”", leading: .thumbnail(frameImage),
+                       action: .init("Show in Finder", help: "⇧⌘R") { reveal(url) })
 ```
 
 ### Inspector controls

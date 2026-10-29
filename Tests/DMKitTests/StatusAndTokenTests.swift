@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import DMKit
@@ -17,6 +18,20 @@ struct StatusMessageTests {
         #expect(StatusMessage("Copied Frame").dismissesAutomatically)
         #expect(!StatusMessage("Exported", action: .init("Show in Finder") {}).dismissesAutomatically)
         #expect(!StatusMessage.progress("Rendering full-size image").dismissesAutomatically)
+    }
+
+    @Test func leadingImagesDontChangeTiming() {
+        let thumbnail = NSImage(size: NSSize(width: 16, height: 9))
+        let saved = StatusMessage("Saved Frame", leading: .thumbnail(thumbnail))
+        #expect(saved.dismissesAutomatically)
+        #expect(saved.displayDuration == StatusMessage.minimumDuration)
+        #expect(!StatusMessage("Saved Frame", leading: .thumbnail(thumbnail), action: .init("Show in Finder") {})
+            .dismissesAutomatically)
+    }
+
+    @Test func actionsCarryTheirTooltip() {
+        #expect(StatusMessage.Action("Show in Finder", help: "⇧⌘R") {}.help == "⇧⌘R")
+        #expect(StatusMessage.Action("Undo") {}.help == nil)
     }
 
     @Test func eachStatusIsNew() {

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// A short message about something that just happened or is happening, shown in
@@ -18,13 +19,28 @@ public struct StatusMessage: Identifiable, Equatable {
     /// A button in the capsule, such as “Show in Finder”, “Undo” or “Cancel”.
     public struct Action {
         public var title: String
+        /// The button's tooltip, such as the shortcut that does the same thing (“⇧⌘R”).
+        public var help: String?
         public var perform: () -> Void
 
-        public init(_ title: String, perform: @escaping () -> Void) {
+        public init(_ title: String, help: String? = nil, perform: @escaping () -> Void) {
             self.title = title
+            self.help = help
             self.perform = perform
         }
     }
+
+    /// Something shown before the text. A progress status shows its spinner instead.
+    public enum Leading {
+        /// A symbol or small image at the text's size, such as `Image(systemName: "checkmark.circle")`.
+        case image(Image)
+        /// A picture of the result, such as a saved frame, fitted into
+        /// `thumbnailSize` with small rounded corners.
+        case thumbnail(NSImage)
+    }
+
+    /// The box a `.thumbnail` is fitted into, in points.
+    public static let thumbnailSize = CGSize(width: 40, height: 24)
 
     /// The shortest time a message stays up, in seconds.
     public static let minimumDuration: TimeInterval = 4
@@ -32,11 +48,13 @@ public struct StatusMessage: Identifiable, Equatable {
     public let id = UUID()
     public var text: String
     public var kind: Kind
+    public var leading: Leading?
     public var action: Action?
 
-    public init(_ text: String, action: Action? = nil) {
+    public init(_ text: String, leading: Leading? = nil, action: Action? = nil) {
         self.text = text
         self.kind = .message
+        self.leading = leading
         self.action = action
     }
 
@@ -169,8 +187,9 @@ private struct StatusCapsuleModifier: ViewModifier {
     }
 }
 
-/// The capsule itself: a spinner for progress, the message, and an optional
-/// plain button. Glass over content; opaque under Reduce Transparency.
+/// The capsule itself: a spinner for progress or the status's leading image or
+/// thumbnail, the message, and an optional plain button. Glass over content;
+/// opaque under Reduce Transparency.
 public struct StatusCapsuleView: View {
     private let status: StatusMessage
     private let performAction: () -> Void
@@ -186,6 +205,9 @@ public struct StatusCapsuleView: View {
                 ProgressView()
                     .controlSize(.small)
                     .accessibilityHidden(true)
+            } else if let leading = status.leading {
+                LeadingView(leading: leading)
+                    .accessibilityHidden(true)
             }
             Text(status.text)
                 .lineLimit(2)
@@ -196,11 +218,14 @@ public struct StatusCapsuleView: View {
                     .buttonStyle(.borderless)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.accentColor)
+                    .help(action.help ?? "")
             }
         }
         .font(.callout)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
+        .padding(.leading, showsThumbnail ? 6 : 16)
+        .padding(.trailing, 16)
+        // A thumbnail fills the capsule's height, less an even margin.
+        .padding(.vertical, showsThumbnail ? 5 : 9)
         .frame(minHeight: 34)
         .floatingGlass(in: Capsule())
         .fixedSize(horizontal: false, vertical: true)
@@ -208,10 +233,52 @@ public struct StatusCapsuleView: View {
         .accessibilityLabel(status.text)
         .accessibilityAddTraits(status.kind == .progress ? .updatesFrequently : [])
     }
+
+    private var showsThumbnail: Bool {
+        guard status.kind == .message, case .thumbnail = status.leading else { return false }
+        return true
+    }
+
+    private struct LeadingView: View {
+        let leading: StatusMessage.Leading
+
+        var body: some View {
+            switch leading {
+            case .image(let image):
+                image
+                    .imageScale(.medium)
+            case .thumbnail(let image):
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .frame(maxWidth: StatusMessage.thumbnailSize.width, maxHeight: StatusMessage.thumbnailSize.height)
+            }
+        }
+    }
 }
 
 #Preview("Message with action") {
     StatusCapsulePreview(status: StatusMessage("Exported “Dusk.png”", action: .init("Show in Finder") {}))
+}
+
+#Preview("Message with thumbnail") {
+    StatusCapsulePreview(status: StatusMessage(
+        "Saved “Frame 0412.png”",
+        leading: .thumbnail(previewFrame),
+        action: .init("Show in Finder", help: "⇧⌘R") {}
+    ))
+}
+
+#Preview("Message with symbol") {
+    StatusCapsulePreview(status: StatusMessage("Copied Frame", leading: .image(Image(systemName: "checkmark.circle"))))
+}
+
+/// A 16:9 stand-in for a saved video frame.
+@MainActor private let previewFrame = NSImage(size: NSSize(width: 160, height: 90), flipped: false) { rect in
+    NSGradient(starting: .systemOrange, ending: .systemPurple)?.draw(in: rect, angle: 30)
+    return true
 }
 
 #Preview("Progress") {
