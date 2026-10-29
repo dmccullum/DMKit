@@ -1,6 +1,6 @@
 # Family rules
 
-The written standard for Accent, Ditto, Granular, Pluck, Squish, Tally and Undertone, and for any agent working on them. Each rule is one decision. Cite rules by ID in commits and app AGENTS.md files. Where DMKit implements a rule, the component is named; use it instead of a local copy.
+The written standard for Accent, Ditto, Glamshot, Granular, Pluck, Squish, Tally and Undertone, and for any agent working on them. Each rule is one decision. Cite rules by ID in commits and app AGENTS.md files. Where DMKit implements a rule, the component is named; use it instead of a local copy.
 
 Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so every app must look right on both 26 and 27.
 
@@ -8,7 +8,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 
 **F1 Build baseline.** macOS 26.0 deployment target. Swift 6 language mode. MainActor default isolation: `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and `SWIFT_APPROACHABLE_CONCURRENCY = YES` in Xcode projects, `.defaultIsolation(MainActor.self)` in SwiftPM app targets (tools 6.2). `@Observable` only, no `ObservableObject`. Delete pre-26 code: `#available(macOS 26, *)` else-branches, `.regularMaterial` stand-ins for glass, no-op helpers. Keep `#available(macOS 27, *)` gates for 27-only API.
 
-**F2 Info.plist identity.** `NSHumanReadableCopyright` is “Copyright © 2026 Daniel McCullum. Licensed under <license>.” using the repo's LICENSE (GPL-3.0 or MIT); with no LICENSE file, leave it and ask. Every app sets `LSApplicationCategoryType`. Bundle ids sit under `com.danielmccullum` (`com.danielmccullum.Accent`, `.ditto`, `.Granular`, `.Pluck`, `.Squish`, `.Tally`, `.Undertone`). Exported document types keep their existing identifiers (Accent's `studio.accent.project`) because saved files depend on them. A changed id needs a one-time UserDefaults migration from the old domain.
+**F2 Info.plist identity.** `NSHumanReadableCopyright` is “Copyright © 2026 Daniel McCullum. Licensed under <license>.” using the repo's LICENSE (GPL-3.0 or MIT); with no LICENSE file, leave it and ask. Every app sets `LSApplicationCategoryType`. Bundle ids sit under `com.danielmccullum` (`com.danielmccullum.Accent`, `.ditto`, `.Glamshot`, `.Granular`, `.Pluck`, `.Squish`, `.Tally`, `.Undertone`). Exported document types keep their existing identifiers (Accent's `studio.accent.project`) because saved files depend on them. A changed id needs a one-time UserDefaults migration from the old domain.
 
 **F3 Icons.** One Icon Composer `.icon` file per app with explicit dark and tinted fills, checked in clear mode. No watchOS `circles` platform entry.
 
@@ -18,6 +18,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 |---|---|
 | Accent | violet #7C5CFF |
 | Ditto | blue, #2F6FE0 light / #669EFF dark |
+| Glamshot | system blue, #007AFF light / #0A84FF dark (shares Ditto’s hue, by choice) |
 | Granular | film amber, #A86A00 light / #E2A62B dark |
 | Pluck | coral (existing asset) |
 | Squish | orange (existing asset) |
@@ -50,7 +51,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 
 ## Shortcut map
 
-One meaning per shortcut across all seven apps. Never reassign a standard macOS shortcut. Each app follows the closest Apple precedent for its noun: an app that copies a Style uses ⌥⌘C / ⌥⌘V, and one that copies Settings or Edits uses ⇧⌘C / ⇧⌘V.
+One meaning per shortcut across all eight apps. Never reassign a standard macOS shortcut. Each app follows the closest Apple precedent for its noun: an app that copies a Style uses ⌥⌘C / ⌥⌘V, and one that copies Settings or Edits uses ⇧⌘C / ⇧⌘V.
 
 | Keys | Meaning |
 |---|---|
@@ -82,7 +83,7 @@ Video transport, identical in Accent and Pluck: Space Play/Pause (one item title
 - View: sidebar, inspector, zoom, display options.
 - App menus (Captions, Recipe, Gradient, Transfer, Snippet): the nouns the app works on.
 - Window: the system list; no hand-made duplicates.
-- Help, identical in all seven (`FamilyHelpCommands`): <App> Help ⌘? opens a hosted guide page, then Keyboard Shortcuts, Release Notes, Report an Issue…, then Acknowledgements.
+- Help, identical in all eight (`FamilyHelpCommands`): <App> Help ⌘? opens a hosted guide page, then Keyboard Shortcuts, Release Notes, Report an Issue…, then Acknowledgements.
 
 **Context-menu order.** Separators between groups:
 
