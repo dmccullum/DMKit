@@ -58,7 +58,7 @@ AboutScene(links: AboutLinks(
 
 ### FamilyHelpCommands
 
-Replaces the Help menu with “<App> Help” ⌘?, then “Keyboard Shortcuts”, “Release Notes” and “Report an Issue…”, then “Acknowledgements”. Each item after the first appears only when you give it a target. Keyboard Shortcuts takes a URL or an action (to open an in-app window). URLs open with `NSWorkspace`, so a bundled text file opens in the user's text viewer.
+Replaces the Help menu with “<App> Help” ⌘?, then “Keyboard Shortcuts”, “Release Notes” and “Report an Issue…”, then “Acknowledgements”. Each item after the first appears only when you give it a target. “<App> Help” and Keyboard Shortcuts take a `Target`: `.url(_:)`, or `.action(_:)` to open an in-app window. `help:` also takes a plain `URL`. URLs open with `NSWorkspace`, so a bundled text file opens in the user's text viewer.
 
 ```swift
 .commands {
@@ -69,6 +69,16 @@ Replaces the Help menu with “<App> Help” ⌘?, then “Keyboard Shortcuts”
         acknowledgements: Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt")
     )
 }
+```
+
+An app whose guide is its own window passes actions, from a `Commands` type that reads `@Environment(\.openWindow)`:
+
+```swift
+FamilyHelpCommands(
+    help: .action { openWindow(id: "help") },
+    keyboardShortcuts: .action { showHelp(at: .shortcuts) },
+    reportIssue: URL(string: "https://example.com/ditto/issues/new")
+)
 ```
 
 ### UndoCommands
