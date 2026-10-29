@@ -1,6 +1,6 @@
 # DMKit
 
-DMKit is the Swift package shared by the seven Mac apps (Accent, Ditto, Granular, Pluck, Squish, Tally and Undertone). It holds the About window, the Help menu, Undo titles, the status capsule, the inspector controls, the floating control bar, the drop outline, file panels as sheets, Dock progress, Open Recent and the shared tokens. Each component is lifted from the app that already did it best, so adopting one replaces that app's own copy.
+DMKit is the Swift package shared by the eight Mac apps (Accent, Ditto, Glamshot, Granular, Pluck, Squish, Tally and Undertone). It holds the About window, the Help menu, Undo titles, the status capsule, the inspector controls, the floating control bar, the drop outline, file panels as sheets, Dock progress, Open Recent and the shared tokens. Each component is lifted from the app that already did it best, so adopting one replaces that app's own copy.
 
 The written rules the components implement are in [FAMILY.md](FAMILY.md). Agents adopting DMKit in an app follow [AGENTS.md](AGENTS.md). The web counterpart is the DM Design Language folder; DMKit doesn't share code with it.
 
@@ -12,17 +12,13 @@ The written rules the components implement are in [FAMILY.md](FAMILY.md). Agents
 
 ## Adding DMKit to an app
 
-DMKit lives next to the app repositories, in `~/Documents/GitHub/DMKit`, and is referenced by relative path. To build an app from a fresh clone, clone DMKit into the same parent folder first:
+Apps fetch DMKit from GitHub by version, so a fresh clone of any app builds with no other setup. Each app's `Package.resolved` records the exact DMKit commit it builds against.
 
-```bash
-git clone https://github.com/dmccullum/DMKit.git
-```
-
-**SwiftPM apps** (Accent, Granular, Tally, Undertone). In `Package.swift`:
+**SwiftPM apps** (Accent, Glamshot, Granular, Tally, Undertone). In `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(path: "../DMKit")
+    .package(url: "https://github.com/dmccullum/DMKit.git", from: "1.0.0")
 ],
 targets: [
     .executableTarget(name: "Granular", dependencies: [
@@ -31,7 +27,16 @@ targets: [
 ]
 ```
 
-**Xcode projects** (Ditto, Pluck, Squish). File › Add Package Dependencies…, click Add Local…, choose the `DMKit` folder, then add the `DMKit` library to the app target. Xcode stores the reference as a relative path, so keep DMKit beside the app's folder.
+**Xcode projects** (Ditto, Pluck, Squish). File › Add Package Dependencies…, paste `https://github.com/dmccullum/DMKit.git`, choose Up to Next Major Version from 1.0.0, then add the `DMKit` library to the app target.
+
+## Changing DMKit
+
+To try a DMKit change in an app before releasing it, point the app at your local checkout:
+
+- **SwiftPM apps:** run `swift package edit DMKit --path ../DMKit` in the app's folder. The app builds against `../DMKit` until you run `swift package unedit DMKit`.
+- **Xcode projects:** drag the `DMKit` folder into the project navigator. A local package with the same name overrides the GitHub one until you remove that reference.
+
+To release it, commit and push DMKit, tag the commit (`1.0.1` for fixes, `1.1.0` for additions, `2.0.0` for changes that break an app), push the tag, then update each app: `swift package update DMKit` for SwiftPM apps, File › Packages › Update to Latest Package Versions in Xcode. Commit the changed `Package.resolved` in each app.
 
 Then `import DMKit` in the files that use it.
 

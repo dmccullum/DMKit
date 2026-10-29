@@ -11,8 +11,8 @@ Instructions for agents replacing an app's own About window, Help menu, toasts, 
 
 ## Adding the package
 
-- SwiftPM apps: `.package(path: "../DMKit")` and `.product(name: "DMKit", package: "DMKit")` on the app target.
-- Xcode apps: add `../DMKit` as a local package (File › Add Package Dependencies… › Add Local…) and link `DMKit` to the app target. Check that the `.pbxproj` stores a relative path.
+- SwiftPM apps: `.package(url: "https://github.com/dmccullum/DMKit.git", from: "1.0.0")` and `.product(name: "DMKit", package: "DMKit")` on the app target. Commit `Package.resolved`.
+- Xcode apps: add `https://github.com/dmccullum/DMKit.git` (Up to Next Major Version from 1.0.0) and link `DMKit` to the app target. Commit `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`.
 - `import DMKit` only in files that use it.
 
 ## Replacing local code
