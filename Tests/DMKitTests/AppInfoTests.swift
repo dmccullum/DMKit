@@ -33,6 +33,37 @@ struct AppInfoTests {
         #expect(info.copyright == nil)
     }
 
+    @Test func prefersLocalizedNames() {
+        let info = AppInfo(infoDictionary: ["CFBundleDisplayName": "Tally", "CFBundleName": "TallyApp"],
+                           localizedInfoDictionary: ["CFBundleDisplayName": "Tally Pro"])
+        #expect(info.name == "Tally Pro")
+        let named = AppInfo(infoDictionary: ["CFBundleName": "TallyApp"], localizedInfoDictionary: ["CFBundleName": "Tally"])
+        #expect(named.name == "Tally")
+    }
+
+    @Test func fallsBackToTheAppFolderName() {
+        let info = AppInfo(infoDictionary: [:], bundlePath: "/Applications/Tally.app", fallbackName: "TallyApp")
+        #expect(info.name == "Tally")
+    }
+
+    @Test func ignoresFoldersThatArentApps() {
+        let info = AppInfo(infoDictionary: [:], bundlePath: "/Users/me/Tally/.build/out/Products/Debug", fallbackName: "TallyApp")
+        #expect(info.name == "TallyApp")
+        #expect(AppInfo.appFolderName("/Applications/.app") == nil)
+    }
+
+    @Test func plistNamesWinOverTheFolderName() {
+        let info = AppInfo(infoDictionary: ["CFBundleName": "Squish"], bundlePath: "/Applications/Squish 2.app")
+        #expect(info.name == "Squish")
+    }
+
+    @Test func namedReplacesOnlyWithARealName() {
+        let info = AppInfo(name: "TallyApp", version: "1.0")
+        #expect(info.named("Tally") == AppInfo(name: "Tally", version: "1.0"))
+        #expect(info.named(nil) == info)
+        #expect(info.named("  ") == info)
+    }
+
     @Test func fallsBackToProcessName() {
         #expect(AppInfo(infoDictionary: [:], fallbackName: "Undertone").name == "Undertone")
     }

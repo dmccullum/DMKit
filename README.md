@@ -35,7 +35,7 @@ Then `import DMKit` in the files that use it.
 
 ### AboutScene
 
-A `Window` scene for App › About: hidden title bar, dragged by anything but the signature, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright.
+A `Window` scene for App › About: hidden title bar, dragged by anything but the signature, sized to its content, centered, not restored at launch, never minimized, and kept out of the Window menu. It shows the app icon (no added shadow), the name, the app's signature view, “Version x (build)” from Info.plist, “Made with love by Daniel McCullum”, the `NSHumanReadableCopyright` line, and Website, Source Code and Acknowledgements link buttons for whichever URLs you pass. `AboutView` is the same layout without the window, and `AppInfo` reads the name, version, build and copyright. The name is the first present of `CFBundleDisplayName`, `CFBundleName` (each localized first), the `.app` folder's name and the process name. An unbundled `swift run` build has no Info.plist and would show its executable's name (“TallyApp”), so `AboutScene`, `AboutCommands` and `FamilyHelpCommands` each take `appName:`, and `AppInfo.named(_:)` swaps the name in an `AppInfo`.
 
 The signature keeps every drag that starts on it, so a dial or clamp never moves the window. `AboutScene` turns off `.windowBackgroundDragBehavior` and `AboutView` puts a `WindowDragGesture` on a layer behind its content instead. The icon, name, maker and copyright lines let presses through to that layer; the signature's whole frame takes them, so a press there never reaches it, whether the signature uses SwiftUI gestures or an AppKit view. The version line stays selectable and the link buttons stay buttons.
 
@@ -45,6 +45,8 @@ The signature keeps every drag that starts on it, so a dial or clamp never moves
 WindowGroup { ContentView() }
     .commands {
         AboutCommands()
+        // or, for a build whose executable name isn't the app's name:
+        // AboutCommands(appName: "Tally")
     }
 
 AboutScene(links: AboutLinks(
@@ -227,4 +229,4 @@ Form { … }
 
 ## Previews and tests
 
-Every view has a `#Preview`. `swift test` covers Info.plist parsing, recent-item pruning and title disambiguation, typed-value parsing and clamping for the slider, the Dock progress throttle, the status countdown and the radius rule.
+Every view has a `#Preview`. `swift test` covers Info.plist parsing and the app-name fallbacks, recent-item pruning and title disambiguation, `withSecurityScope`, typed-value parsing and clamping for the slider and its undo names, the Dock progress throttle, the Dock badge rules, the status countdown and leading images, the radius rule and the glass fallbacks, `WindowReader`'s two timings against a real `NSWindow`, and that the call sites the apps already use still compile.

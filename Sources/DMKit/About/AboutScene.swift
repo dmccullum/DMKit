@@ -21,14 +21,20 @@ public struct AboutScene<Signature: View>: Scene {
     private let links: AboutLinks
     private let signature: () -> Signature
 
+    /// - Parameters:
+    ///   - id: The window's id; pass the same one to `AboutCommands`.
+    ///   - appName: The name to show in place of `info.name`, such as “Tally” for
+    ///     an unbundled build whose executable is “TallyApp”. Nil keeps `info.name`.
+    ///   - info: The name, version and copyright, read from Info.plist by default.
     public init(
         id: String = AboutCommands.defaultWindowID,
+        appName: String? = nil,
         info: AppInfo = .main,
         links: AboutLinks = AboutLinks(),
         @ViewBuilder signature: @escaping () -> Signature
     ) {
         self.id = id
-        self.info = info
+        self.info = info.named(appName)
         self.links = links
         self.signature = signature
     }
@@ -53,8 +59,13 @@ public struct AboutScene<Signature: View>: Scene {
 }
 
 extension AboutScene where Signature == EmptyView {
-    public init(id: String = AboutCommands.defaultWindowID, info: AppInfo = .main, links: AboutLinks = AboutLinks()) {
-        self.init(id: id, info: info, links: links) { EmptyView() }
+    public init(
+        id: String = AboutCommands.defaultWindowID,
+        appName: String? = nil,
+        info: AppInfo = .main,
+        links: AboutLinks = AboutLinks()
+    ) {
+        self.init(id: id, appName: appName, info: info, links: links) { EmptyView() }
     }
 }
 
@@ -68,6 +79,7 @@ public struct AboutCommands: Commands {
     private let windowID: String
     @Environment(\.openWindow) private var openWindow
 
+    /// - Parameter appName: The name in “About <App>”; pass the same name you give `AboutScene`.
     public init(appName: String = AppInfo.main.name, windowID: String = AboutCommands.defaultWindowID) {
         self.appName = appName
         self.windowID = windowID

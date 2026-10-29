@@ -52,4 +52,11 @@ struct SourceCompatibilityTests {
         _ = WindowReader { _ in }
         _ = WindowReader(timing: .immediate) { _ in }
     }
+
+    @Test func aboutSceneTakesAnExplicitName() {
+        _ = AboutScene(links: AboutLinks(sourceCode: URL(string: "https://example.com"))) { Text("Signature") }
+        _ = AboutScene(appName: "Tally", links: AboutLinks()) { Text("Signature") }
+        _ = AboutScene(appName: "Tally")
+        _ = AboutCommands(appName: "Tally")
+    }
 }
