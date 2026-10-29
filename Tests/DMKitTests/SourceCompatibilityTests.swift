@@ -59,4 +59,10 @@ struct SourceCompatibilityTests {
         _ = AboutScene(appName: "Tally")
         _ = AboutCommands(appName: "Tally")
     }
+
+    @Test func aboutCanHideTheIcon() {
+        _ = AboutScene(showsIcon: false) { Text("Signature") }
+        _ = AboutScene(links: AboutLinks(), showsIcon: false)
+        _ = AboutView(showsIcon: false) { Text("Signature") }
+    }
 }

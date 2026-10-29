@@ -31,44 +31,54 @@ public struct AboutLinks: Equatable, Sendable {
 /// signature never reaches that layer: a dial or clamp gets every drag that starts
 /// on it, whether it uses SwiftUI gestures or an AppKit view. A static signature
 /// doesn't move the window either.
+///
+/// An app whose signature is its icon art, such as Ditto's mark or Squish's
+/// clamp, passes `showsIcon: false`; the signature then takes the icon's place
+/// above the name.
 public struct AboutView<Signature: View>: View {
     private let info: AppInfo
     private let links: AboutLinks
+    private let showsIcon: Bool
     private let signature: Signature
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.openURL) private var openURL
 
-    /// - Parameter signature: One interactive moment that belongs to the app,
-    ///   such as Accent's caption reel or Granular's pipeline dial. Pass
-    ///   `EmptyView()` until the app has one.
-    public init(info: AppInfo = .main, links: AboutLinks = AboutLinks(), @ViewBuilder signature: () -> Signature) {
+    /// - Parameters:
+    ///   - showsIcon: False hides the app icon and puts the signature in its
+    ///     place, for a signature that is the icon art itself.
+    ///   - signature: One interactive moment that belongs to the app, such as
+    ///     Accent's caption reel or Granular's pipeline dial. Pass `EmptyView()`
+    ///     until the app has one.
+    public init(
+        info: AppInfo = .main,
+        links: AboutLinks = AboutLinks(),
+        showsIcon: Bool = true,
+        @ViewBuilder signature: () -> Signature
+    ) {
         self.info = info
         self.links = links
+        self.showsIcon = showsIcon
         self.signature = signature()
     }
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Text and the icon would otherwise catch presses; letting them through puts
-            // them on the drag layer, so the window moves from them as from the background.
-            Image(nsImage: NSApplication.shared.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 96, height: 96)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-
-            Text(info.name)
-                .font(.title)
-                .fontWeight(.bold)
-                .padding(.top, 10)
-                .allowsHitTesting(false)
-                .accessibilityAddTraits(.isHeader)
-
-            signature
-                // The whole slot takes the press, so none of it moves the window.
-                .contentShape(Rectangle())
-                .padding(.top, 18)
+            if showsIcon {
+                // Text and the icon would otherwise catch presses; letting them through puts
+                // them on the drag layer, so the window moves from them as from the background.
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 96, height: 96)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                name
+                signatureSlot
+                    .padding(.top, 18)
+            } else {
+                signatureSlot
+                name
+            }
 
             VStack(spacing: 4) {
                 if let versionLine = info.versionLine {
@@ -116,11 +126,26 @@ public struct AboutView<Signature: View>: View {
         }
         .windowMinimizeBehavior(.disabled)
     }
+
+    private var name: some View {
+        Text(info.name)
+            .font(.title)
+            .fontWeight(.bold)
+            .padding(.top, 10)
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var signatureSlot: some View {
+        signature
+            // The whole slot takes the press, so none of it moves the window.
+            .contentShape(Rectangle())
+    }
 }
 
 extension AboutView where Signature == EmptyView {
-    public init(info: AppInfo = .main, links: AboutLinks = AboutLinks()) {
-        self.init(info: info, links: links) { EmptyView() }
+    public init(info: AppInfo = .main, links: AboutLinks = AboutLinks(), showsIcon: Bool = true) {
+        self.init(info: info, links: links, showsIcon: showsIcon) { EmptyView() }
     }
 }
 
@@ -130,6 +155,17 @@ extension AboutView where Signature == EmptyView {
                       copyright: "Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0."),
         links: AboutLinks(website: URL(string: "https://example.com"),
                           sourceCode: URL(string: "https://example.com/source"))
+    ) {
+        PreviewDial()
+    }
+}
+
+#Preview("About, signature as icon") {
+    AboutView(
+        info: AppInfo(name: "Squish", version: "1.0", build: "1",
+                      copyright: "Copyright © 2026 Daniel McCullum. Licensed under MIT."),
+        links: AboutLinks(sourceCode: URL(string: "https://example.com/source")),
+        showsIcon: false
     ) {
         PreviewDial()
     }
