@@ -65,4 +65,10 @@ struct SourceCompatibilityTests {
         _ = AboutScene(links: AboutLinks(), showsIcon: false)
         _ = AboutView(showsIcon: false) { Text("Signature") }
     }
+
+    @Test func aboutCanHideTheCredit() {
+        _ = AboutScene(showsCredit: false) { Text("Signature") }
+        _ = AboutScene(showsIcon: false, showsCredit: false)
+        _ = AboutView(showsCredit: false) { Text("Signature") }
+    }
 }
