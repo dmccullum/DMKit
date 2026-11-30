@@ -94,7 +94,7 @@ Video transport, identical in Accent and Pluck: Space Play/Pause (one item title
 5. App-specific actions
 6. The destructive action, alone after a separator
 
-Every canvas or main object has a context menu that repeats Copy, Share and Export. In the video apps, Copy and Share act on the current frame as an image, and Export is the app's main export (Accent's Export Video…, Pluck's Save Frame…). An app that writes its output as it works (Squish) has no Export item; its result rows offer Copy and Share on the written file. Context menus repeat menu-bar commands; they are never the only path.
+Every canvas or main object has a context menu that repeats Copy, Share and Export. In the video apps, Copy and Share act on the current frame as an image, and Export is the app's main export (Accent's Export Captioned Video…, Pluck's Save Frame…). An app that writes its output as it works (Squish) has no Export item; its result rows offer Copy and Share on the written file. Context menus repeat menu-bar commands; they are never the only path.
 
 **Menu icons.** No SF Symbols on menu-bar items, context-menu items, or in-window pop-up and pull-down `Menu`s. macOS 27 hides them by default, and John Gruber's position, which this family follows, is that Tahoe's menu icons were a mistake; leaving them in makes 26 and 27 look different. Write plain `Button("Title")`. Keep the images macOS adds itself (Share, Settings, Print) and images that are the content: file and app icons in Open With and recents, color swatches, recipe and canister thumbnails. Toolbar buttons keep their symbols, written as `Label(title, systemImage:)` so VoiceOver and Icon and Text mode get a title.
 
