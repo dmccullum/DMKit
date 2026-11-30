@@ -20,14 +20,14 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 | Ditto | blue, #2F6FE0 light / #669EFF dark |
 | Glamshot | system blue, #007AFF light / #0A84FF dark (shares Ditto’s hue, by choice) |
 | Granular | film amber, #A86A00 light / #E2A62B dark |
-| Pluck | coral (existing asset) |
+| Pluck | petrol (#0E7490 light, #1EA1BC dark) |
 | Squish | orange (existing asset) |
 | Tally | green, #23855A light / #3CC488 dark |
 | Undertone | graphite, #5E5E63 light / #6C6C70 dark |
 
 **F5 Appearance follows the system.** Accent alone forces Dark Aqua, like Final Cut Pro. Elsewhere a dark media stage is content, not a forced appearance.
 
-**F6 Scene modifiers, not NSWindow surgery.** Use `.windowStyle`, `.windowResizability`, `.windowBackgroundDragBehavior`, `.restorationBehavior`, `.defaultPosition`, `.containerBackground(for: .window)`, `.toolbarBackgroundVisibility`, `.windowMinimizeBehavior`. No reaching into the title bar's view hierarchy. Turn window tabbing off where tabs mean nothing. Every window keeps a visible, draggable chrome band, or, when the title bar is hidden, uses `.windowBackgroundDragBehavior(.enabled)` or a `WindowDragGesture` on a layer behind the content (as `AboutScene` does, so its signature keeps its own drags).
+**F6 Scene modifiers, not NSWindow surgery.** Use `.windowStyle`, `.windowResizability`, `.windowBackgroundDragBehavior`, `.restorationBehavior`, `.defaultPosition`, `.containerBackground(for: .window)`, `.toolbarBackgroundVisibility`, `.windowMinimizeBehavior`. No reaching into the title bar's view hierarchy. Turn window tabbing off where tabs mean nothing. Every window keeps a visible, draggable chrome band, or, when the title bar is hidden, uses `.windowBackgroundDragBehavior(.enabled)` or a `WindowDragGesture` on a layer behind the content (as `AboutScene` does, so its signature keeps its own drags). Allowed exceptions, each needed for behavior SwiftUI has no modifier for: Pluck's `WindowAspectConfigurator` (window keeps the video's aspect), Undertone's `UndertoneAppDelegate.style(_:)`, and Accent's `hideDocumentOpenItems()` (hides AppKit's duplicate Open items).
 
 **F7 About window.** `AboutScene`, opened by `AboutCommands()` in the main scene's `.commands`. Top to bottom: icon with no added shadow, name, one interactive signature moment that belongs to the app, “Version x (build)”, the copyright line, then Website, Source Code and Acknowledgements. When the signature is the icon art itself (Ditto, Squish), `showsIcon: false` drops the icon and the signature takes its place. There is no maker line; Accent's caption reel says “Made with love by Daniel McCullum” as part of its signature. The signature is either obviously interactive (drag, scrub, click) or follows the pointer on its own; it does nothing until touched or hovered, except that a signature whose interaction isn't obvious may invite it (Squish's clamp floats gently up and down until grabbed, only while the window is key), and it honors Reduce Motion. An app may fill the window with one `backdrop` that belongs to it (Granular's camera metal, Undertone's live gradient), keeping the text legible on it. No taglines, no stacked materials, no blur blobs.
 
@@ -35,7 +35,7 @@ Targets: macOS 26 Tahoe minimum, built with Xcode 27 and the macOS 27 SDK, so ev
 
 **F9 Everything is in the menu bar.** Every user action has a menu item, routed with `@FocusedValue` and `.focusedSceneValue` (or `.focusedValue` when it should act only while a specific view has focus). Items are disabled, never hidden. Titles name their target where it helps (“Eject “A-Cam A004””). Toolbar buttons, context menus and in-window controls repeat menu commands; none is the only path.
 
-**F10 File panels are sheets.** `NSSavePanel.present(in:)`, `beginSheetModal(for:)`, `.fileImporter` or `.fileExporter`. `runModal()` only when no window exists.
+**F10 File panels are sheets.** `NSSavePanel.present(in:)`, `beginSheetModal(for:)`, `.fileImporter` or `.fileExporter`. `runModal()` only when no window exists. Alerts that are not tied to one window, such as a quit confirmation, may use `NSAlert.runModal()`.
 
 **F11 Undo, not confirmation.** Name every undo step (`UndoCommands` shows the names). Coalesce a continuous gesture into one step. Destructive actions are undoable. Confirm only what undo can't restore, and name the action on the button (“Delete 12 Photos”).
 
@@ -67,11 +67,11 @@ One meaning per shortcut across all eight apps. Never reassign a standard macOS 
 | ⌘I | Get Info (Accent: Import, as in Final Cut Pro) |
 | ⌥⌘I | Show/Hide Inspector |
 | ⌃⌘S | Show/Hide Sidebar |
-| ⌘+ (with ⌘= alias) / ⌘- / ⌘0 | Zoom In / Zoom Out / Actual Size or Fit |
+| ⌘= / ⌘- / ⌘0 | Zoom In / Zoom Out / Actual Size or Fit |
 | ⌘? | <App> Help |
 | ⌥⌘1… | Pick a style or recipe by position |
 
-Video transport, identical in Accent and Pluck: Space Play/Pause (one item titled “Play/Pause”); J K L Play Backward / Pause / Play Forward, repeat to double speed, hold K with J or L to step a frame; ← → Previous / Next Frame; ⇧← ⇧→ jump back / forward by one shared amount; ↑ ↓ Previous / Next caption or edit; Home / End Go to Beginning / Go to End. Match keys by character, not key code.
+Video transport, identical in Accent and Pluck: Space Play/Pause (one item titled “Play/Pause”); J K L Play Backward / Pause / Play Forward, repeat to double speed, hold K with J or L to step a frame; ← → Previous / Next Frame; ⇧← ⇧→ jump back / forward 10 frames, as in Final Cut Pro; ↑ ↓ Previous / Next caption or edit; Home / End Go to Beginning / Go to End. Match keys by character, not key code.
 
 ## Menus
 
@@ -94,7 +94,7 @@ Video transport, identical in Accent and Pluck: Space Play/Pause (one item title
 5. App-specific actions
 6. The destructive action, alone after a separator
 
-Every canvas or main object has a context menu that repeats Copy, Share and Export. Context menus repeat menu-bar commands; they are never the only path.
+Every canvas or main object has a context menu that repeats Copy, Share and Export. In the video apps, Copy and Share act on the current frame as an image, and Export is the app's main export (Accent's Export Video…, Pluck's Save Frame…). An app that writes its output as it works (Squish) has no Export item; its result rows offer Copy and Share on the written file. Context menus repeat menu-bar commands; they are never the only path.
 
 **Menu icons.** No SF Symbols on menu-bar items, context-menu items, or in-window pop-up and pull-down `Menu`s. macOS 27 hides them by default, and John Gruber's position, which this family follows, is that Tahoe's menu icons were a mistake; leaving them in makes 26 and 27 look different. Write plain `Button("Title")`. Keep the images macOS adds itself (Share, Settings, Print) and images that are the content: file and app icons in Open With and recents, color swatches, recipe and canister thumbnails. Toolbar buttons keep their symbols, written as `Label(title, systemImage:)` so VoiceOver and Icon and Text mode get a title.
 
@@ -133,5 +133,5 @@ Text styles, not fixed point sizes, except in art and drawn displays. `.monospac
 - Curly quotes and apostrophes (“ ” ’), and “…” on items that ask for more input before acting.
 - A button's label matches the menu item it mirrors, word for word.
 - Alerts are titled with what failed (“Couldn’t Export Image”); the message says why and what to do.
-- Drop states read “Drop <things> to <verb>” (“Drop images to squish”), with one button titled like the File menu item (“Open Video…”), and the `DropTarget` outline on hover.
+- Drop states read “Drop <things> to <verb>” (“Drop images to squish”), and “Let go to <verb>” while a drag hovers (“Let go to squish”), with one button titled like the File menu item (“Open Video…”), and the `DropTarget` outline on hover.
 - Shortcut tooltips list modifiers in Apple's order: ⌃ ⌥ ⇧ ⌘ (“⇧⌘N”).
