@@ -8,7 +8,7 @@ The written rules the components implement are in [FAMILY.md](FAMILY.md). Agents
 
 - macOS 26.0 or later, Xcode 27 (Swift tools 6.2).
 - Swift 6 language mode. The library is built with `.defaultIsolation(MainActor.self)`, so its views, commands and stores are main-actor types. Pure value types (`AppInfo`, `SliderValueFormat`, `DockProgressThrottle`, `RecentItem`, `DMRadius`, `DMLayout`, `DMStroke`, `FloatingGlassFallback`) are `nonisolated`.
-- No dependencies.
+- `DMKit` has no dependencies. `DMUpdates` depends on Sparkle 2.
 
 ## Adding DMKit to an app
 
@@ -28,6 +28,14 @@ targets: [
 ```
 
 **Xcode projects** (Ditto, Pluck, Squish). File › Add Package Dependencies…, paste `https://github.com/dmccullum/DMKit.git`, choose Up to Next Major Version from 1.0.0, then add the `DMKit` library to the app target.
+
+## Updates (DMUpdates)
+
+`DMUpdates` is a second library for the Developer ID builds; App Store builds link `DMKit` only. Add `.product(name: "DMUpdates", package: "DMKit")` to the app target (in Xcode, link `DMUpdates` too), `import DMUpdates`, and put `UpdateCommands()` after `AboutCommands()` in the main scene's `.commands`. That adds Check for Updates… after About <App> and starts Sparkle at launch.
+
+The app's Info.plist sets `SUFeedURL` (`https://apps.danielm.cc/<app>/appcast.xml`), `SUPublicEDKey`, `SUEnableAutomaticChecks` YES, `SUScheduledCheckInterval` 86400, `SUAllowsAutomaticUpdates` YES and `SUAutomaticallyUpdate` NO. Sandboxed apps add `SUEnableInstallerLauncherService` and `SUEnableDownloaderService` YES, and the `com.apple.security.temporary-exception.mach-lookup.global-name` entitlement with `<bundle id>-spks` and `<bundle id>-spki`.
+
+SwiftPM apps copy and sign the framework with `tools/embed-sparkle.sh App.app .build/<config> "$SIGN_IDENTITY"`, after their own nested code and before the app. Xcode embeds and signs it. `tools/release-app.sh` publishes any app with `SUFeedURL`: it signs the DMG with the EdDSA key in the login keychain, adds the `## <version>` section of the repo's `RELEASE_NOTES.md` to the appcast, and uploads both to the `danielm-apps` R2 bucket.
 
 ## Changing DMKit
 
