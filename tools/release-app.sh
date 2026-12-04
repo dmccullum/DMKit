@@ -10,7 +10,7 @@
 # Apps whose Info.plist has SUFeedURL are also published for Sparkle: the DMG is signed with the EdDSA key
 # in the login keychain (sign_update), an <item> with the `## <version>` section of the repo's
 # RELEASE_NOTES.md is added to the live appcast, and the DMG and appcast are uploaded to the R2 bucket
-# behind the feed (danielm-apps on apps.danielm.cc). PUBLISH=0 builds the DMG without publishing.
+# behind the feed (danielm-apps on apps.danielm.cc), plus a copy as <slug>/latest.dmg. PUBLISH=0 builds the DMG without publishing.
 set -euo pipefail
 
 APP="${1:?usage: release-app.sh App.app [output-dir]}"
@@ -100,6 +100,10 @@ if (( PUBLISH )); then
     cp "$WORK/appcast.xml" "$OUT/appcast.xml"
     "$WRANGLER" r2 object put "$BUCKET/$SLUG/$DMG_NAME" --remote --file "$DMG" \
         --content-type application/x-apple-diskimage --cache-control "public, max-age=31536000, immutable"
+    # latest.dmg always serves the newest release, saved under its versioned name.
+    "$WRANGLER" r2 object put "$BUCKET/$SLUG/latest.dmg" --remote --file "$DMG" \
+        --content-type application/x-apple-diskimage --cache-control "no-cache" \
+        --content-disposition "attachment; filename=\"$DMG_NAME\""
     "$WRANGLER" r2 object put "$BUCKET/$SLUG/appcast.xml" --remote --file "$WORK/appcast.xml" \
         --content-type "application/xml; charset=utf-8" --cache-control "no-cache"
     print -r -- "Published $FEED"
