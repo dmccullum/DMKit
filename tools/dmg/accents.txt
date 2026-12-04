@@ -1,0 +1,10 @@
+# Bundle identifier → DMG accent (light-mode AccentColor, hex). make-dmg.sh reads this
+# when DMG_ACCENT isn't set. Keep in step with each app's AccentColor asset.
+com.danielmccullum.Accent     7C5CFF
+com.danielmccullum.ditto      2F6FE0
+com.danielmccullum.Glamshot   007AFF
+com.danielmccullum.Granular   A86A00
+com.danielmccullum.Pluck      0E7490
+com.danielmccullum.Squish     D14A1A
+com.danielmccullum.Tally      23855A
+com.danielmccullum.Undertone  5E5E63
