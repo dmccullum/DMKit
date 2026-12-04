@@ -108,4 +108,12 @@ if (( PUBLISH )); then
         --content-type "application/xml; charset=utf-8" --cache-control "no-cache"
     print -r -- "Published $FEED"
 fi
+# Keep one folder with every app's newest DMG: older versions of this app move to Older/.
+# DMG_ARCHIVE= (empty) turns this off.
+ARCHIVE="${DMG_ARCHIVE-$HOME/Documents/DMGs}"
+if [[ -n "$ARCHIVE" ]]; then
+    mkdir -p "$ARCHIVE/Older"
+    for old in "$ARCHIVE/$NAME-"*.dmg(N); do [[ "$old" == "$ARCHIVE/${DMG:t}" ]] || mv -f "$old" "$ARCHIVE/Older/"; done
+    cp -p "$DMG" "$ARCHIVE/"
+fi
 print -r -- "$DMG"
