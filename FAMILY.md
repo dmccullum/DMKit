@@ -104,7 +104,7 @@ Every canvas or main object has a context menu that repeats Copy, Share and Expo
 
 ## Glass
 
-- Glass only on controls that float over content (`FloatingBar`, `StatusCapsule`, `.floatingGlass(in:)`). Panels, sidebars, inspector cards and empty-state buttons stay flat; empty-state primary buttons are `.borderedProminent`.
+- Glass on everything that floats over content: controls (`FloatingBar`, `StatusCapsule`) and floating panels, such as an inspector or tool pane over a canvas, as in Pixelmator Pro (`.floatingGlass(in:)`). Docked chrome stays flat: a sidebar or inspector that is its own column, and empty-state buttons; empty-state primary buttons are `.borderedProminent`.
 - No glass button inside a glass shape. Siblings go in one `GlassEffectContainer`.
 - `.interactive()` on buttons only, never on a container holding a slider or scrubber.
 - No shadows or hairline strokes on top of glass.
